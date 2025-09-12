@@ -1,3 +1,4 @@
+export const dynamic = 'force-dynamic';
 import { getBaseUrl } from "@/src/lib/http";
 
 type IGItem = {
