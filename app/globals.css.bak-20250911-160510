@@ -1,0 +1,84 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* VRA THEME START */
+:root{
+  --vra-bg:#0b0b0b;            /* preto base */
+  --vra-panel:#131313;         /* painel escuro */
+  --vra-text:#f5f5f5;          /* texto principal */
+  --vra-muted:#a1a1aa;         /* texto secundário */
+  --vra-line:#262626;          /* linhas/bordas */
+  --vra-accent:#FFD500;        /* amarelo industrial */
+}
+
+html, body{
+  background: var(--vra-bg);
+  color: var(--vra-text);
+}
+
+a{
+  color: var(--vra-accent);
+  text-underline-offset: 2px;
+}
+a:hover{ filter: brightness(1.05); }
+
+/* Header / Footer “skin” */
+header.site{
+  border-bottom: 1px solid var(--vra-line);
+  background: rgba(0,0,0,.35);
+  backdrop-filter: saturate(1.05) blur(6px);
+}
+footer.site{
+  border-top: 1px solid var(--vra-line);
+  color: var(--vra-muted);
+}
+
+/* Botão amarelo padrão */
+.btn-vra{
+  background: var(--vra-accent);
+  color:#111;
+  border-radius: 0.5rem;
+  padding: .5rem .875rem;
+  font-weight: 700;
+}
+.btn-vra:hover{ filter: brightness(0.95); }
+
+/* Cartões / painéis escuros */
+.panel{
+  background: var(--vra-panel);
+  border: 1px solid var(--vra-line);
+  border-radius: .75rem;
+}
+
+/* Tab bar (rodapé fixo) */
+.tabbar{
+  background: var(--vra-bg);
+  border-top: 1px solid var(--vra-line);
+}
+.tabbar a[aria-current="page"],
+.tabbar .active{
+  color: var(--vra-accent) !important;
+}
+
+/* Foco acessível */
+:focus-visible{
+  outline: 2px solid var(--vra-accent);
+  outline-offset: 2px;
+}
+/* VRA THEME END */
+
+/* --- VR Abandonada base theme tweaks --- */
+:root { 
+  --bg: #0b0b0b;
+  --fg: #eaeaea;
+}
+html, body { background: var(--bg); color: var(--fg); }
+a { @apply text-blue-400 hover:text-blue-300 underline-offset-2; }
+.btn { @apply inline-flex items-center px-3 py-1.5 rounded-md font-medium bg-vr-yellow text-black hover:opacity-90 transition; }
+.card { @apply rounded-xl border border-neutral-800 bg-neutral-900/60 shadow; }
+
+
+@layer utilities {
+  .bg-vr-yellow { background-color:#E5C300; }
+}

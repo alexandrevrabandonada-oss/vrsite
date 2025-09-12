@@ -1,0 +1,38 @@
+import Link from "next/link";
+import SeoHome from "@/src/components/SeoHome";
+
+export default function HomePage() {
+  return (
+    <main className="max-w-3xl mx-auto p-6">
+      <h1 className="text-3xl font-bold mb-4">VR Abandonada</h1>
+      <p className="text-lg text-gray-400 mb-6">
+        Feed atualizado diretamente do Instagram. Clique abaixo para ver todas as publicações.
+      </p>
+
+      <Link
+        href="/posts"
+        className="inline-block px-4 py-2 rounded-md border border-neutral-700 hover:bg-neutral-800"
+      >
+        Ver todos os posts
+      </Link>
+
+      {/* JSON-LD SEO */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "WebSite",
+            "name": "VR Abandonada",
+            "url": "http://localhost:3000",
+            "potentialAction": {
+              "@type": "SearchAction",
+              "target": "http://localhost:3000/posts?search={search_term_string}",
+              "query-input": "required name=search_term_string"
+            }
+          }),
+        }}
+      />
+          <SeoHome />`r`n</main>
+  );
+}

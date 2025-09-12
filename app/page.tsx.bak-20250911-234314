@@ -1,0 +1,33 @@
+import Link from "next/link";
+
+export const dynamic = "force-dynamic";
+
+export default async function HomePage() {
+  return (
+    <main className="max-w-6xl mx-auto px-4">
+      {/* HERO */}
+      <section className="vr-hero rounded-2xl mt-5 md:mt-8 p-6 md:p-10">
+        <div className="flex flex-col md:flex-row md:items-center gap-6">
+          <div className="flex-1">
+            <h1 className="text-3xl md:text-5xl font-extrabold tracking-tight">
+              VOLTA REDONDA <span className="vr-accent">ABANDONADA</span>
+            </h1>
+            <p className="text-neutral-300 mt-4 max-w-2xl leading-relaxed">
+              Portal de <b>notícia + humor + jogos + ação</b>. Feed atualizado
+              direto do Instagram, ferramentas criativas de IA e mobilização prática.
+            </p>
+            <div className="mt-6 flex gap-3">
+              <Link href="/posts" className="vr-btn">Ver todos os posts</Link>
+              <Link href="/reels" className="vr-btn">Reels</Link>
+            </div>
+          </div>
+          <div className="flex-1 hidden md:block">
+            <div className="vr-card aspect-[4/3] grid place-items-center text-neutral-400">
+              <span className="text-sm">Coloque aqui um hero em /public/brand/hero.png</span>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  );
+}

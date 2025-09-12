@@ -1,0 +1,29 @@
+import { NextResponse } from "next/server";
+
+type Post = {
+  id?: number | string;
+  slug?: string;
+  title: string;
+  excerpt?: string;
+  cover?: string;
+};
+
+const SAMPLE: Post[] = [
+  { id: 1, slug: "primeiro-post", title: "Primeiro Post de Teste", excerpt: "Exemplo para a Home.", cover: "/placeholder.png" },
+  { id: 2, slug: "segundo-post",  title: "Segundo Post",           excerpt: "Outro exemplo do feed.", cover: "/placeholder.png" },
+  { id: 3, slug: "terceiro-post",  title: "Mais um Post",           excerpt: "Só para preencher a grade.", cover: "/placeholder.png" },
+  { id: 4, slug: "quarto-post",    title: "Quarto Post",            excerpt: "Item extra.", cover: "/placeholder.png" },
+  { id: 5, slug: "quinto-post",    title: "Quinto Post",            excerpt: "Item extra 2.", cover: "/placeholder.png" },
+  { id: 6, slug: "sexto-post",     title: "Sexto Post",             excerpt: "Item extra 3.", cover: "/placeholder.png" }
+];
+
+// Force dynamic to evitar cache durante o dev
+export const dynamic = "force-dynamic";
+
+export async function GET(req: Request) {
+  const { searchParams } = new URL(req.url);
+  const limitParam = searchParams.get("limit");
+  const limit = Math.max(1, Math.min(50, Number(limitParam ?? "6")));
+  const posts = SAMPLE.slice(0, limit);
+  return NextResponse.json({ posts }, { status: 200 });
+}

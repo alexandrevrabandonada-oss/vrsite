@@ -1,0 +1,11 @@
+﻿{
+  "source": "file",
+  "items": [
+    { "id": "mock-1", "caption": "VR Abandonada — post de teste 1", "media_type": "IMAGE", "media_url": "/favicon.ico", "username": "vrabandonada", "permalink": "#", "timestamp": null },
+    { "id": "mock-2", "caption": "VR Abandonada — post de teste 2", "media_type": "IMAGE", "media_url": "/favicon.ico", "username": "vrabandonada", "permalink": "#", "timestamp": null },
+    { "id": "mock-3", "caption": "VR Abandonada — post de teste 3", "media_type": "IMAGE", "media_url": "/favicon.ico", "username": "vrabandonada", "permalink": "#", "timestamp": null },
+    { "id": "mock-4", "caption": "VR Abandonada — post de teste 4", "media_type": "IMAGE", "media_url": "/favicon.ico", "username": "vrabandonada", "permalink": "#", "timestamp": null },
+    { "id": "mock-5", "caption": "VR Abandonada — post de teste 5", "media_type": "IMAGE", "media_url": "/favicon.ico", "username": "vrabandonada", "permalink": "#", "timestamp": null },
+    { "id": "mock-6", "caption": "VR Abandonada — post de teste 6", "media_type": "IMAGE", "media_url": "/favicon.ico", "username": "vrabandonada", "permalink": "#", "timestamp": null }
+  ]
+}

@@ -1,0 +1,225 @@
+"use client";
+import * as React from "react";
+
+/**
+ * PostActions
+ * - TTS (Ouvir/Parar + velocidades)
+ * - Resumo (abre drawer com 30s e 2min; conteúdo simulado no client)
+ * - Meme (placeholder)
+ *
+ * Obs: Extrai o texto da página a partir do <article> ou do <main> para simular os resumos.
+ */
+
+export default function PostActions() {
+  // ----- TTS -----
+  const [rate, setRate] = React.useState<number>(1);
+  const synthRef = React.useRef<typeof window.speechSynthesis | null>(null);
+
+  React.useEffect(() => {
+    if (typeof window !== "undefined") {
+      synthRef.current = window.speechSynthesis;
+    }
+  }, []);
+
+  function getPageText(maxChars = 4000): string {
+    if (typeof document === "undefined") return "";
+    const article = document.querySelector("article");
+    const main = document.querySelector("main");
+    const raw =
+      (article?.textContent?.trim() || "") ||
+      (main?.textContent?.trim() || "") ||
+      document.body.textContent?.trim() ||
+      "";
+    return raw.replace(/\s+/g, " ").slice(0, maxChars);
+  }
+
+  function speak() {
+    const synth = synthRef.current;
+    if (!synth) return;
+    const txt = getPageText();
+    if (!txt) return;
+
+    // cancela qualquer fala anterior
+    if (synth.speaking) synth.cancel();
+
+    const chunk = new SpeechSynthesisUtterance(txt);
+    chunk.lang = "pt-BR";
+    chunk.rate = rate;
+    synth.speak(chunk);
+  }
+
+  function stopSpeak() {
+    const synth = synthRef.current;
+    if (synth?.speaking) synth.cancel();
+  }
+
+  // ----- Drawer de Resumo -----
+  const [open, setOpen] = React.useState(false);
+  const [loading, setLoading] = React.useState(false);
+  const [shortSum, setShortSum] = React.useState<string>("");
+  const [longSum, setLongSum] = React.useState<string>("");
+
+  function makeSummary(text: string, words: number): string {
+    if (!text) return "";
+    const arr = text.split(/\s+/).filter(Boolean);
+    return arr.slice(0, words).join(" ") + (arr.length > words ? "…" : "");
+  }
+
+  async function onOpenSummary() {
+    setOpen(true);
+    // simula geração
+    setLoading(true);
+    setShortSum("");
+    setLongSum("");
+
+    const base = getPageText(4000);
+    // heurística simples: 30s ~ 70–90 palavras; 2min ~ 220–260
+    const s30 = makeSummary(base, 85);
+    const s2m = makeSummary(base, 240);
+
+    // atraso leve para UX de "gerando…"
+    await new Promise((r) => setTimeout(r, 400));
+    setShortSum(s30 || "Sem conteúdo para resumir.");
+    setLongSum(s2m || "Sem conteúdo para resumir.");
+    setLoading(false);
+  }
+
+  function copyToClipboard(txt: string) {
+    if (typeof navigator !== "undefined" && navigator.clipboard) {
+      navigator.clipboard.writeText(txt).catch(() => {});
+    }
+  }
+
+  // ----- Meme (placeholder) -----
+  function onMeme() {
+    alert("Meme: em breve (Fase 8.3)");
+  }
+
+  return (
+    <>
+      {/* Barra fixa inferior */}
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-neutral-800 bg-black/75 backdrop-blur supports-[backdrop-filter]:bg-black/50">
+        <div className="mx-auto max-w-6xl px-3 py-2 flex flex-wrap items-center gap-2 justify-between">
+          {/* Lado esquerdo: TTS */}
+          <div className="flex items-center gap-2">
+            <button
+              onClick={speak}
+              className="px-3 py-1.5 rounded-md border border-neutral-700 hover:bg-neutral-800"
+              title="Ouvir"
+            >
+              Ouvir
+            </button>
+            <button
+              onClick={stopSpeak}
+              className="px-3 py-1.5 rounded-md border border-neutral-700 hover:bg-neutral-800"
+              title="Parar"
+            >
+              Parar
+            </button>
+            <div className="flex items-center gap-1 ml-2">
+              <span className="text-sm text-neutral-300">Velocidade:</span>
+              {[1, 1.25, 1.5].map((r) => (
+                <button
+                  key={r}
+                  onClick={() => setRate(r)}
+                  className={"px-2 py-1 rounded border " +
+                    (rate === r
+                      ? "border-amber-500 text-amber-400"
+                      : "border-neutral-700 hover:bg-neutral-800")}
+                  title={`${r}x`}
+                >
+                  {r}x
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Lado direito: Resumo + Meme */}
+          <div className="flex items-center gap-2">
+            <button
+              onClick={onOpenSummary}
+              className="px-3 py-1.5 rounded-md border border-neutral-700 hover:bg-neutral-800"
+              title="Abrir Resumos"
+            >
+              Resumo
+            </button>
+            <button
+              onClick={onMeme}
+              className="px-3 py-1.5 rounded-md border border-neutral-700 hover:bg-neutral-800"
+              title="Gerar Meme"
+            >
+              Meme
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Overlay + Drawer */}
+      {open && (
+        <div
+          className="fixed inset-0 z-50"
+          aria-modal="true"
+          role="dialog"
+        >
+          {/* backdrop */}
+          <div
+            className="absolute inset-0 bg-black/60"
+            onClick={() => setOpen(false)}
+          />
+          {/* painel */}
+          <div className="absolute right-0 top-0 h-full w-full max-w-md bg-neutral-950 border-l border-neutral-800 shadow-xl p-4 overflow-y-auto">
+            <div className="flex items-center justify-between mb-3">
+              <h2 className="text-lg font-semibold">Resumos do Post</h2>
+              <button
+                onClick={() => setOpen(false)}
+                className="px-2 py-1 rounded border border-neutral-700 hover:bg-neutral-800"
+              >
+                Fechar
+              </button>
+            </div>
+
+            {loading ? (
+              <p className="text-sm text-neutral-400">Gerando…</p>
+            ) : (
+              <div className="space-y-5">
+                <section>
+                  <p className="text-xs font-semibold text-neutral-300 mb-1">
+                    Resumo 30s
+                  </p>
+                  <p className="text-neutral-200 whitespace-pre-line leading-relaxed">
+                    {shortSum}
+                  </p>
+                  <div className="mt-2">
+                    <button
+                      onClick={() => copyToClipboard(shortSum)}
+                      className="px-3 py-1.5 rounded-md border border-neutral-700 hover:bg-neutral-800 text-sm"
+                    >
+                      Copiar 30s
+                    </button>
+                  </div>
+                </section>
+
+                <section>
+                  <p className="text-xs font-semibold text-neutral-300 mb-1">
+                    Resumo 2min
+                  </p>
+                  <p className="text-neutral-200 whitespace-pre-line leading-relaxed">
+                    {longSum}
+                  </p>
+                  <div className="mt-2">
+                    <button
+                      onClick={() => copyToClipboard(longSum)}
+                      className="px-3 py-1.5 rounded-md border border-neutral-700 hover:bg-neutral-800 text-sm"
+                    >
+                      Copiar 2min
+                    </button>
+                  </div>
+                </section>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </>
+  );
+}

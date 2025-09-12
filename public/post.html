@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8">
+  <title>Post</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="/styles/post.css">
+</head>
+<body>
+  <main id="main" class="container" tabindex="-1">
+    <article id="post" aria-busy="true">
+      <h1 id="title">Post do Instagram</h1>
+      <figure id="media"></figure>
+      <p id="caption"></p>
+      <p><a id="openIg" target="_blank" rel="noopener">Ver no Instagram</a></p>
+    </article>
+  </main>
+
+  <script type="module">
+    const id = location.pathname.split('/').pop();
+    const res = await fetch(`/api/instagram?id=${encodeURIComponent(id)}`);
+    if (res.ok){
+      const it = await res.json();
+      document.title = (it.caption||'').slice(0,60) || 'Post do Instagram';
+      document.getElementById('title').textContent = (it.caption||'').slice(0,60) || 'Post do Instagram';
+
+      const media = document.getElementById('media');
+      if (it.mediaType === 'video'){
+        const v = document.createElement('video');
+        v.src = it.mediaUrl; v.controls = true; v.preload = 'metadata'; v.muted = true;
+        media.appendChild(v);
+      } else {
+        const img = document.createElement('img');
+        img.src = it.mediaUrl; img.alt = it.accessibilityCaption || it.caption || 'Imagem';
+        media.appendChild(img);
+      }
+      document.getElementById('caption').textContent = it.caption || '';
+      const a = document.getElementById('openIg'); a.href = it.permalink;
+      document.getElementById('post').ariaBusy = "false";
+    }
+  </script>
+</body>
+</html>

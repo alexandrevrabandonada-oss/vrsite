@@ -1,16 +1,25 @@
-SEO-Pack Cleanup (v2)
-Corrige o build falhando por causa de arquivos dentro de `payload/`.
+# Build 3 — Add-on de Artigos (seguro)
 
-O que este pacote faz (1‑clique):
-- Garante que `src/app/robots.ts` e `src/app/sitemap.ts` usem `@/lib/seo`.
-- Adiciona `payload/` no `.gitignore`.
-- Adiciona exclusões em `tsconfig.json`: `"payload/**"` (além de `**/backup-*/**` e `.backups/**`).
-- Remove `payload/` do repositório (git rm --cached) e também do disco.
-- Faz `commit + push` e (opcional) chama o Deploy Hook do Vercel.
+Este pacote mantém a **home** como feed do Instagram e coloca os **artigos** somente dentro de `/artigos`.
 
-Como usar:
-1) Coloque o ZIP na RAIZ do projeto (onde tem `.git`) e descompacte.
-2) Execute:
-   - Windows:  _APPLY-CLEANUP2-WINDOWS.bat
-   - macOS:    _APPLY-CLEANUP2-MAC.command
-   - Linux:    ./apply-cleanup2.sh
+## O que vem aqui
+- `src/components/ShareBar.tsx` — barra de compartilhamento (client)
+- `src/components/PdfViewer.tsx` — visualizador simples em `<iframe>` (client)
+- `src/lib/articles.ts` — utilitários para ler `public/data/articles.json`, normalizar caminhos e buscar por slug
+- `app/artigos/page.tsx` — lista de artigos
+- `app/artigos/[slug]/page.tsx` — página do artigo (usa `PdfViewer` + `ShareBar`)
+
+**Observação importante de paths**: este add-on **não usa** alias `@/src/...`. Importações são **relativas** para evitar erro de resolução.
+
+## Como instalar (2 passos)
+1) **Copie** o conteúdo deste zip para a raiz do projeto (mesclando pastas).  
+   - Não sobrescreve nada da home.
+2) **Rode**:  
+   ```bash
+   npm run dev
+   ```
+
+> Os PDFs devem estar em `public/articles/...` (não use `public/artigos`).  
+> O JSON `public/data/articles.json` deve apontar para caminhos começando em `/articles/...`.
+
+Se algum PDF abrir 404, normalize seus caminhos para `/articles/...` no JSON.

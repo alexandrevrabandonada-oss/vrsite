@@ -1,0 +1,141 @@
+"use client";
+
+import { useEffect, useState } from "react";
+
+type Post = {
+  slug?: string;
+  title?: string;
+  excerpt?: string;
+  cover?: string;
+  url?: string;
+};
+
+function normalize(items: any[]): Post[] {
+  return (items || []).map((p: any) => ({
+    slug: p.slug || p.id || p._id,
+    title: p.title || p.name || "Post",
+    excerpt: p.excerpt || p.summary || p.description || "",
+    cover: p.cover || p.image,
+    url: p.url,
+  }));
+}
+
+async function fetchJson(url: string){ 
+  const r = await fetch(url, { cache: "no-store" });
+  if (!r.ok) throw new Error(String(r.status));
+  return r.json();
+}
+
+// Fallback 3: ler HTML da página /posts e extrair cards
+async function scrapeFromPostsPage(limit=6): Promise<Post[]>{
+  const r = await fetch("/posts", { cache: "no-store" });
+  if (!r.ok) throw new Error("404");
+  const html = await r.text();
+  const parser = new DOMParser();
+  const doc = parser.parseFromString(html, "text/html");
+
+  const anchors = Array.from(doc.querySelectorAll('a[href^="/posts/"]'));
+  const seen = new Set<string>();
+  const items: Post[] = [];
+
+  for (const a of anchors){
+    const href = a.getAttribute("href") || "";
+    if (!href || seen.has(href)) continue;
+    seen.add(href);
+
+    let title = (a.textContent || "").trim();
+    if (!title){
+      const h = a.querySelector("h2,h3,h4") || a.closest("article")?.querySelector("h2,h3,h4");
+      if (h) title = (h.textContent || "").trim();
+    }
+
+    let cover = (a.querySelector("img") as HTMLImageElement | null)?.getAttribute("src") || undefined;
+    if (!cover){
+      const sibImg = a.closest("article")?.querySelector("img");
+      if (sibImg) cover = (sibImg as HTMLImageElement).getAttribute("src") || undefined;
+    }
+
+    let excerpt = a.closest("article")?.querySelector("p")?.textContent?.trim();
+    if (!excerpt){
+      const nextP = a.parentElement?.querySelector("p");
+      excerpt = nextP?.textContent?.trim() || "";
+    }
+
+    const slug = href.replace(/^\/posts\//, "").replace(/\/$/, "");
+    items.push({ slug, title: title || slug, cover, excerpt, url: href });
+    if (items.length >= limit) break;
+  }
+  return items;
+}
+
+export default function PostsHome(){
+  const [posts, setPosts] = useState<Post[] | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function run(){
+      try {
+        // 1) API
+        try {
+          const data = await fetchJson("/api/posts?limit=6");
+          const arr = Array.isArray(data?.posts) ? data.posts : Array.isArray(data) ? data : [];
+          if (!cancelled && arr.length) { setPosts(normalize(arr)); return; }
+        } catch {}
+
+        // 2) /public/posts.json
+        try {
+          const data = await fetchJson("/posts.json");
+          const arr = Array.isArray(data?.posts) ? data.posts : Array.isArray(data) ? data : [];
+          if (!cancelled && arr.length) { setPosts(normalize(arr)); return; }
+        } catch {}
+
+        // 3) /posts (HTML)
+        const scraped = await scrapeFromPostsPage(6);
+        if (!cancelled) setPosts(scraped);
+      } catch (e:any) {
+        if (!cancelled) setErr("Não foi possível carregar os posts agora.");
+      }
+    }
+    run();
+    return () => { cancelled = true };
+  }, []);
+
+  return (
+    <section className="container vr-posts-home">
+      <div className="vr-posts-header">
+        <h2 className="text-2xl md:text-3xl font-semibold">Posts recentes</h2>
+        <a href="/posts" className="btn-secondary">Ver todos</a>
+      </div>
+
+      {!posts && !err && (
+        <div className="posts-grid">
+          {Array.from({length:6}).map((_,i)=>(
+            <div key={i} className="card skeleton" aria-hidden />
+          ))}
+        </div>
+      )}
+
+      {err && (
+        <div className="text-muted" role="status">{err} <a href="/posts" className="btn-secondary" style={{marginLeft:8}}>Abrir /posts</a></div>
+      )}
+
+      {posts && posts.length > 0 && (
+        <div className="posts-grid">
+          {posts.map((p,idx)=>{
+            const href = p.url || (p.slug ? `/posts/${p.slug}` : "/posts");
+            return (
+              <a key={idx} href={href} className="card card-hover post-card">
+                {p.cover && <img src={p.cover} alt="" className="post-cover" />}
+                <div className="post-body">
+                  <h3 className="post-title">{p.title}</h3>
+                  {p.excerpt && <p className="post-excerpt text-muted">{p.excerpt}</p>}
+                </div>
+              </a>
+            );
+          })}
+        </div>
+      )}
+    </section>
+  );
+}

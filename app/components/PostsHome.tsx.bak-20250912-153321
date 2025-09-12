@@ -1,0 +1,247 @@
+// === internal link helpers (auto) ===
+function extractPostId(p:any){
+  try{
+    if (p?.id !== undefined && p?.id !== null && `${p.id}`.length>0) return `${p.id}`;
+    if (p?.slug) return `${p.slug}`;
+    if (p?.shortcode) return `${p.shortcode}`;
+    const u = (p?.url ?? p?.permalink ?? p?.link ?? "").toString();
+    // formatos comuns:
+    // /posts/18032577218707156 -> 180325...
+    const m1 = u.match(/\/posts?\/(\d{6,})/i); if (m1) return m1[1];
+    // número longo em qualquer lugar
+    const m2 = u.match(/(\d{10,})/); if (m2) return m2[1];
+    // /p/ABC123/ (Instagram shortcode)
+    const m3 = u.match(/\/p\/([A-Za-z0-9_-]+)/); if (m3) return m3[1];
+  }catch{}
+  return "";
+}
+function internalHref(p:any){
+  const id = extractPostId(p);
+  return id ? `/posts/${id}` : "/posts";
+}
+// === end helpers ===
+"use client"
+
+import Link from 'next/link';
+// === internal link helper (auto) ===
+function postHref(p:any){
+  if (p?.id) { return /posts/ }
+  if (p?.slug) { return /posts/ }
+  const u = (p?.url ?? p?.permalink ?? p?.link ?? '').toString();
+  const m = u.match(/(\d{10,})/); // extrai id numérico comum do Instagram, se existir
+  if (m) return /posts/;
+  return '/posts';
+}
+// === end helper ===
+import { useEffect, useState } from "react";
+
+type Post = {
+  slug?: string;
+  title?: string;
+  excerpt?: string;
+  cover?: string;
+  url?: string;
+  media_type?: string;
+};
+
+function trimTxt(s?: string, max = 120) {
+  if (!s) return "";
+  const clean = s.replace(/\s+/g, " ").trim();
+  return clean.length > max ? clean.slice(0, max - 1) + "…" : clean;
+}
+
+function fromCaption(caption?: string) {
+  const c = (caption || "").replace(/\s+/g, " ").trim();
+  if (!c) return { title: "", excerpt: "" };
+  const firstDot = c.indexOf(". ");
+  const title = trimTxt(firstDot > 0 ? c.slice(0, firstDot + 1) : c, 80);
+  const rest = firstDot > 0 ? c.slice(firstDot + 2) : "";
+  const excerpt = trimTxt(rest || c, 180);
+  return { title, excerpt };
+}
+
+function normalize(items: any[]): Post[] {
+  return (items || []).map((p: any) => {
+    const cap = p.caption || p.excerpt || p.description || "";
+    const base = fromCaption(cap);
+    const title = trimTxt(p.title || base.title || p.name || "Post", 80);
+    const excerpt = trimTxt(p.excerpt || p.summary || p.description || base.excerpt, 180);
+
+    const mtype = String(p.media_type || p.type || "").toUpperCase();
+    // Para vídeo/carrossel, prefira thumbnail_url
+    let cover: string | undefined =
+      p.thumbnail_url ||
+      p.media_url ||
+      p.image ||
+      p.cover;
+
+    const url = p.url || p.permalink;
+    const slug = p.slug || p.id || p._id;
+
+    return { slug, title, excerpt, cover, url, media_type: mtype };
+  });
+}
+
+async function fetchJson(url: string) {
+  const r = await fetch(url, { cache: "no-store" });
+  if (!r.ok) throw new Error(String(r.status));
+  return r.json();
+}
+
+async function scrapeFromPosts(limit = 6): Promise<Post[]> {
+  const r = await fetch("/posts", { cache: "no-store" });
+  if (!r.ok) throw new Error("404");
+  const html = await r.text();
+  const parser = new DOMParser();
+  const doc = parser.parseFromString(html, "text/html");
+
+  const anchors = Array.from(doc.querySelectorAll('a[href^="/posts/"]'));
+  const seen = new Set<string>();
+  const out: Post[] = [];
+
+  for (const a of anchors) {
+    const href = a.getAttribute("href") || "";
+    if (!href || seen.has(href)) continue;
+    seen.add(href);
+
+    let title = (a.textContent || "").trim();
+    if (!title) {
+      const h = a.querySelector("h2,h3,h4") || a.closest("article")?.querySelector("h2,h3,h4");
+      if (h) title = (h.textContent || "").trim();
+    }
+
+    let cover =
+      (a.querySelector("img") as HTMLImageElement | null)?.getAttribute("src") || undefined;
+    if (!cover) {
+      const sib = a.closest("article")?.querySelector("img") as HTMLImageElement | null;
+      if (sib) cover = sib.getAttribute("src") || undefined;
+    }
+
+    let excerpt = a.closest("article")?.querySelector("p")?.textContent?.trim() || "";
+    const slug = href.replace(/^\/posts\//, "").replace(/\/$/, "");
+
+    out.push({
+      slug,
+      title: trimTxt(title, 80),
+      cover,
+      excerpt: trimTxt(excerpt, 180),
+      url: href,
+    });
+
+    if (out.length >= limit) break;
+  }
+  return out;
+}
+
+export default function PostsHome() {
+  const [posts, setPosts] = useState<Post[] | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function run() {
+      try {
+        // 1) Instagram
+        try {
+          const d = await fetchJson("/api/instagram?limit=6");
+          const arr = Array.isArray((d as any)?.items)
+            ? (d as any).items
+            : Array.isArray((d as any)?.data)
+            ? (d as any).data
+            : Array.isArray(d)
+            ? (d as any)
+            : [];
+          if (!cancelled && arr.length) {
+            setPosts(normalize(arr));
+            return;
+          }
+        } catch {}
+
+        // 2) /api/posts
+        try {
+          const d = await fetchJson("/api/posts?limit=6");
+          const arr = Array.isArray((d as any)?.posts) ? (d as any).posts : Array.isArray(d) ? (d as any) : [];
+          if (!cancelled && arr.length) {
+            setPosts(normalize(arr));
+            return;
+          }
+        } catch {}
+
+        // 3) /posts.json
+        try {
+          const d = await fetchJson("/posts.json");
+          const arr = Array.isArray((d as any)?.posts) ? (d as any).posts : Array.isArray(d) ? (d as any) : [];
+          if (!cancelled && arr.length) {
+            setPosts(normalize(arr));
+            return;
+          }
+        } catch {}
+
+        // 4) /posts (SSR)
+        const scraped = await scrapeFromPosts(6);
+        if (!cancelled) setPosts(scraped);
+      } catch (e: any) {
+        if (!cancelled) setErr("Não foi possível carregar os posts agora.");
+      }
+    }
+
+    run();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  return (
+    <section className="container vr-posts-home">
+      <div className="vr-posts-header">
+        <h2 className="text-2xl md:text-3xl font-semibold">Posts recentes</h2>
+        <a href="/posts" className="btn-secondary">Ver todos</a>
+      </div>
+
+      {!posts && !err && (
+        <div className="posts-grid">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <div key={i} className="card skeleton" aria-hidden />
+          ))}
+        </div>
+      )}
+
+      {err && (
+        <div className="text-muted" role="status">
+          {err} <a href="/posts" className="btn-secondary" style={{ marginLeft: 8 }}>Abrir /posts</a>
+        </div>
+      )}
+
+      {posts && posts.length > 0 && (
+        <div className="posts-grid">
+          {posts.map((p, idx) => {
+            const href = p.url || (p.slug ? `/posts/${p.slug}` : "/posts");
+            return (
+              <a key={idx} href={href} className="card card-hover post-card">
+                <div className="post-media" data-fallback={!p.cover ? "1" : undefined}>
+                  {p.cover && (
+                    <img
+                      src={p.cover}
+                      alt=""
+                      className="post-cover"
+                      onError={(e) => {
+                        const wrap = e.currentTarget.parentElement as HTMLElement;
+                        if (wrap) wrap.setAttribute("data-fallback", "1");
+                      }}
+                    />
+                  )}
+                  <div className="post-cover-fallback" aria-hidden>Vídeo</div>
+                </div>
+                <div className="post-body">
+                  <h3 className="post-title">{p.title}</h3>
+                  {p.excerpt && <p className="post-excerpt">{p.excerpt}</p>}
+                </div>
+              </a>
+            );
+          })}
+        </div>
+      )}
+    </section>
+  );
+}

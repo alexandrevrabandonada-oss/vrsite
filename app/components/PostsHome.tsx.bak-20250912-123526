@@ -1,0 +1,47 @@
+"use client";
+
+import dynamic from "next/dynamic";
+import { Suspense } from "react";
+
+/**
+ * Importa o mesmo grid usado na página /posts.
+ * Caminho relativo a partir de app/components => app/posts/ClientGrid
+ * SSR desativado porque o ClientGrid costuma depender de efeitos/estado no cliente.
+ */
+const ClientGrid = dynamic(() => import("../posts/ClientGrid"), {
+  ssr: false,
+  // Fallback de carregamento (usa o mesmo esqueleto de cards)
+  loading: () => (
+    <div className="posts-grid">
+      {Array.from({length:6}).map((_,i)=>(
+        <div key={i} className="card skeleton" aria-hidden />
+      ))}
+    </div>
+  ),
+});
+
+export default function PostsHome(){
+  return (
+    <section className="container vr-posts-home">
+      <div className="vr-posts-header">
+        <h2 className="text-2xl md:text-3xl font-semibold">Posts recentes</h2>
+        <a href="/posts" className="btn-secondary">Ver todos</a>
+      </div>
+
+      {/* Renderiza o mesmo componente que /posts usa */}
+      <Suspense
+        fallback={
+          <div className="posts-grid">
+            {Array.from({length:6}).map((_,i)=>(
+              <div key={i} className="card skeleton" aria-hidden />
+            ))}
+          </div>
+        }
+      >
+        {/* Se o ClientGrid aceitar props como limit/compact, descomente/ajuste: */}
+        {/* <ClientGrid limit={6} compact /> */}
+        <ClientGrid />
+      </Suspense>
+    </section>
+  );
+}

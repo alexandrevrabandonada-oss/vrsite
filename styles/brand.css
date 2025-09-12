@@ -1,0 +1,13 @@
+/* VR Abandonada • brand tokens + helpers */
+:root {
+  --brand-yellow:  #f5b400; /* ajuste fino depois */
+  --brand-olive:   #b3b300;
+  --brand-bg:      #0b0b0c; /* quase preto */
+  --brand-fg:      #ffffff;
+}
+/* Tailwind helpers (if not using Tailwind, they are no-ops) */
+.text-brand-yellow { color: var(--brand-yellow); }
+.bg-brand-yellow { background-color: var(--brand-yellow); }
+.border-brand-yellow { border-color: var(--brand-yellow); }
+.bg-brand { background-color: var(--brand-bg); }
+.text-brand { color: var(--brand-fg); }

@@ -1,0 +1,147 @@
+"use client";
+import { useEffect, useMemo, useRef, useState } from "react";
+
+function pickPostData() {
+  // Tenta achar o texto principal do post
+  const article = document.querySelector("main article") || document.querySelector("article");
+  const caption = article ? article.textContent?.trim() ?? "" : "";
+  // Tenta achar a primeira imagem do post
+  const imgEl = (article || document).querySelector("img") as HTMLImageElement | null;
+  const mediaUrl = imgEl?.currentSrc || imgEl?.src || "";
+  // Título: usa primeiro heading dentro do article, senão o da página
+  const h = (article || document).querySelector("h1,h2,h3") as HTMLElement | null;
+  const title = (h?.textContent?.trim() || document.title || "Post VR Abandonada").slice(0, 140);
+  return { title, caption, mediaUrl };
+}
+
+function summarize(text: string, length: "30s"|"2min") {
+  if (!text) return "";
+  // Heurística simples: divide em frases e pega as primeiras n
+  const sentences = text
+    .replace(/\s+/g, " ")
+    .split(/(?<=[\.!\?])\s+/)
+    .filter(Boolean);
+  const n = length === "30s" ? 3 : 8; // bem conservador
+  return sentences.slice(0, n).join(" ");
+}
+
+export default function PostActions(){
+  const { title, caption, mediaUrl } = useMemo(pickPostData, []);
+  const [rate, setRate] = useState(1.0);
+  const [speaking, setSpeaking] = useState(false);
+  const [openSum, setOpenSum] = useState<"30s"|"2min"|null>(null);
+  const utterRef = useRef<SpeechSynthesisUtterance | null>(null);
+
+  // para iOS/Android não travar síntese
+  useEffect(() => {
+    if (!("speechSynthesis" in window)) return;
+    return () => {
+      window.speechSynthesis.cancel();
+    };
+  }, []);
+
+  function speak() {
+    if (!("speechSynthesis" in window)) return;
+    const text = caption || title;
+    if (!text) return;
+    // interrompe caso já esteja falando
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.rate = rate;
+    u.onstart = () => setSpeaking(true);
+    u.onend = () => setSpeaking(false);
+    u.onerror = () => setSpeaking(false);
+    utterRef.current = u;
+    window.speechSynthesis.speak(u);
+  }
+
+  function stop() {
+    if (!("speechSynthesis" in window)) return;
+    window.speechSynthesis.cancel();
+    setSpeaking(false);
+  }
+
+  const sum30 = useMemo(() => summarize(caption || title, "30s"), [caption, title]);
+  const sum2m = useMemo(() => summarize(caption || title, "2min"), [caption, title]);
+
+  const memeHref = useMemo(() => {
+    const params = new URLSearchParams();
+    if (mediaUrl) params.set("img", mediaUrl);
+    if (title) params.set("text", title);
+    return `/meme?${params.toString()}`;
+  }, [mediaUrl, title]);
+
+  // Estilo leve da barra fixa
+  return (
+    <>
+      <div
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-neutral-800/80 bg-black/80 backdrop-blur supports-[backdrop-filter]:bg-black/60"
+        style={{ WebkitBackdropFilter: "saturate(180%) blur(10px)" } as any}
+      >
+        <div className="max-w-3xl mx-auto px-3 py-2 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            {!speaking ? (
+              <button
+                onClick={speak}
+                className="px-3 py-1.5 rounded-md bg-neutral-200 text-black text-sm font-medium"
+                aria-label="Ouvir post"
+              >
+                ▶️ Ouvir
+              </button>
+            ) : (
+              <button
+                onClick={stop}
+                className="px-3 py-1.5 rounded-md bg-red-500 text-white text-sm font-medium"
+                aria-label="Parar"
+              >
+                ⏹ Parar
+              </button>
+            )}
+            <div className="flex items-center gap-1" aria-label="Velocidade">
+              {[1.0, 1.25, 1.5].map((r) => (
+                <button
+                  key={r}
+                  onClick={() => setRate(r)}
+                  className={"px-2 py-1 rounded border text-xs " + (rate===r ? "bg-neutral-700 border-neutral-500" : "border-neutral-700")}
+                >
+                  {r}x
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setOpenSum(openSum==="30s" ? null : "30s")}
+              className="px-3 py-1.5 rounded-md border border-neutral-700 text-sm"
+            >
+              📝 Resumo 30s
+            </button>
+            <button
+              onClick={() => setOpenSum(openSum==="2min" ? null : "2min")}
+              className="px-3 py-1.5 rounded-md border border-neutral-700 text-sm"
+            >
+              📝 Resumo 2min
+            </button>
+            <a
+              href={memeHref}
+              className="px-3 py-1.5 rounded-md bg-amber-400 text-black text-sm font-semibold"
+            >
+              😺 Meme
+            </a>
+          </div>
+        </div>
+      </div>
+
+      {openSum && (
+        <div className="fixed inset-x-0 bottom-12 z-40">
+          <div className="max-w-3xl mx-auto px-3">
+            <div className="rounded-lg border border-neutral-800 bg-neutral-900/90 p-3 text-sm leading-relaxed">
+              {openSum==="30s" ? (sum30 || "Sem conteúdo suficiente para resumo.") : (sum2m || "Sem conteúdo suficiente para resumo.")}
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}

@@ -1,0 +1,27 @@
+import { getBaseUrl } from "@/src/lib/http";
+
+export default async function sitemap() {
+  const base = getBaseUrl();
+  const now = new Date().toISOString();
+
+  let posts: any[] = [];
+  try {
+    const res = await fetch(`${base}/api/instagram?limit=100`, { cache: "no-store" });
+    const data = await res.json();
+    posts = Array.isArray(data?.items) ? data.items : [];
+  } catch {}
+
+  const postEntries = posts.map((p: any) => ({
+    url: `${base}/posts/${p.id}`,
+    lastModified: p.timestamp || now,
+    changeFrequency: "daily",
+    priority: 0.7,
+  }));
+
+  return [
+    { url: `${base}/`, lastModified: now, changeFrequency: "daily", priority: 1.0 },
+    { url: `${base}/posts`, lastModified: now, changeFrequency: "hourly", priority: 0.9 },
+    { url: `${base}/reels`, lastModified: now, changeFrequency: "hourly", priority: 0.8 },
+    ...postEntries
+  ];
+}

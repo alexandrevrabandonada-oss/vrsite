@@ -1,0 +1,161 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { getBaseUrl } from "@/src/lib/http";
+
+type IGItem = {
+  id: string;
+  media_type: "IMAGE" | "VIDEO" | "CAROUSEL_ALBUM";
+  media_url: string;
+  thumbnail_url?: string;
+  caption?: string;
+  timestamp?: string;
+};
+
+type ApiResponse = { items: IGItem[] };
+
+function baseUrl() {
+  return getBaseUrl();
+}
+
+// ------- SEO -------
+export async function generateMetadata(): Promise<Metadata> {
+  const base = baseUrl();
+  const title = "VR Abandonada";
+  const description =
+    "Feed automático do Instagram com páginas de post. Memória, direitos e denúncias de Volta Redonda.";
+
+  return {
+    title,
+    description,
+    metadataBase: new URL(base),
+    alternates: { canonical: "/" },
+    robots: { index: true, follow: true },
+    openGraph: {
+      type: "website",
+      url: base + "/",
+      siteName: title,
+      title,
+      description,
+      locale: "pt_BR",
+      images: [`${base}/og.png`],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: [`${base}/og.png`],
+    },
+  };
+}
+
+// Busca 9 itens para preview da Home
+async function fetchPreview(limit = 9): Promise<IGItem[]> {
+  const base = baseUrl();
+  const url = new URL(`${base}/api/instagram`);
+  url.searchParams.set("limit", String(limit));
+  try {
+    const res = await fetch(url.toString(), { next: { revalidate: 60 } });
+    if (!res.ok) return [];
+    const data: ApiResponse = await res.json();
+    return Array.isArray(data?.items) ? data.items : [];
+  } catch {
+    return [];
+  }
+}
+
+export default async function HomePage() {
+  const base = baseUrl();
+
+  // JSON-LD: WebSite + Organization
+  const jsonLd = [
+    {
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      "name": "VR Abandonada",
+      "url": base + "/",
+      "potentialAction": {
+        "@type": "SearchAction",
+        "target": base + "/pesquisa?q={search_term_string}",
+        "query-input": "required name=search_term_string"
+      }
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "Organization",
+      "name": "VR Abandonada",
+      "url": base + "/",
+      "logo": base + "/favicon.ico",
+      "sameAs": ["https://www.instagram.com/vrabandonada"]
+    }
+  ];
+
+  const items = await fetchPreview(9);
+
+  return (
+    <main className="max-w-6xl mx-auto p-4 md:p-6">
+      {/* JSON-LD */}
+      <script
+        type="application/ld+json"
+        suppressHydrationWarning
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
+
+      <nav className="mb-4">
+        <Link href="/posts" className="text-sm underline hover:opacity-80">Posts</Link>
+      </nav>
+
+      <h1 className="text-3xl md:text-4xl font-extrabold">VR Abandonada</h1>
+      <p className="mt-2 text-neutral-300">
+        Feed atualizado diretamente do Instagram. Clique abaixo para ver todas as publicações.
+      </p>
+
+      <div className="mt-6">
+        <Link
+          href="/posts"
+          className="inline-flex items-center px-4 py-2 rounded-md border border-neutral-700 hover:bg-neutral-800"
+        >
+          Ver todos os posts
+        </Link>
+      </div>
+
+      {/* Preview do feed (9 itens) */}
+      <section className="mt-8">
+        <h2 className="sr-only">Últimos posts</h2>
+
+        {items.length === 0 ? (
+          <p className="text-sm text-neutral-400">
+            Não foi possível carregar a prévia agora. Acesse{" "}
+            <Link href="/posts" className="underline">todos os posts</Link>.
+          </p>
+        ) : (
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-3 md:gap-4">
+            {items.map((it) => {
+              const img = it.media_type === "VIDEO" ? (it.thumbnail_url || it.media_url) : it.media_url;
+              return (
+                <Link
+                  key={it.id}
+                  href={`/posts/${it.id}`}
+                  className="group block focus:outline-none"
+                >
+                  <div className="relative aspect-square overflow-hidden rounded-lg border border-neutral-800 bg-black">
+                    <img
+                      src={img}
+                      alt={it.caption || "Post"}
+                      loading="lazy"
+                      className="h-full w-full object-cover group-hover:opacity-90 transition"
+                    />
+                    {it.media_type === "VIDEO" && (
+                      <span className="absolute bottom-2 right-2 text-xs bg-black/70 px-2 py-0.5 rounded">
+                        vídeo
+                      </span>
+                    )}
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        )}
+      </section>
+    </main>
+  );
+}

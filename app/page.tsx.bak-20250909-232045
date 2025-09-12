@@ -1,0 +1,172 @@
+import Link from "next/link";
+import { getBaseUrl } from "@/src/lib/http";
+
+type IGItem = {
+  id: string;
+  media_type: "IMAGE" | "VIDEO" | "CAROUSEL_ALBUM";
+  media_url: string;
+  thumbnail_url?: string;
+  caption?: string;
+  timestamp?: string;
+};
+
+async function fetchHome(limit = 18): Promise<IGItem[]> {
+  const base = getBaseUrl();
+  const url = new URL(`${base}/api/instagram`);
+  url.searchParams.set("limit", String(limit));
+  try {
+    const res = await fetch(url.toString(), { cache: "no-store" });
+    if (!res.ok) return [];
+    const data = await res.json();
+    return Array.isArray(data?.items) ? data.items : [];
+  } catch {
+    return [];
+  }
+}
+
+function pickTitle(caption?: string) {
+  if (!caption) return "Post";
+  const firstLine = caption.split(/\r?\n/)[0] || caption;
+  const sentence = firstLine.split(/[.!?]/)[0];
+  return (sentence || firstLine).trim().slice(0, 120);
+}
+
+export default async function HomePage() {
+  const items = await fetchHome(18);
+
+  const latest = items.slice(0, 6);
+  const reels = items.filter(i => i.media_type === "VIDEO").slice(0, 8);
+  const images = items.filter(i => i.media_type !== "VIDEO").slice(0, 6);
+
+  return (
+    <main className="max-w-7xl mx-auto p-4 md:p-6 space-y-10">
+      {/* HERO */}
+      <section className="rounded-xl border border-neutral-800 bg-neutral-900/60 p-6 md:p-8">
+        <h1 className="text-2xl md:text-4xl font-extrabold">
+          VR Abandonada
+        </h1>
+        <p className="mt-2 text-sm md:text-base text-neutral-300 max-w-3xl">
+          Portal de referência em Volta Redonda e região. Conteúdos que informam, viralizam e fortalecem a classe trabalhadora:
+          transporte público gratuito, 6x1, poluição, memória e direitos.
+        </p>
+        <div className="mt-4 flex flex-wrap gap-3">
+          <Link href="/posts" className="px-4 py-2 rounded-md border border-neutral-700 hover:bg-neutral-800">
+            Ver todos os posts
+          </Link>
+          <Link href="/reels" className="px-4 py-2 rounded-md border border-neutral-700 hover:bg-neutral-800">
+            Ver só Reels
+          </Link>
+          <Link href="/artigos" className="px-4 py-2 rounded-md border border-neutral-700 hover:bg-neutral-800">
+            Ler artigos
+          </Link>
+        </div>
+      </section>
+
+      {/* ÚLTIMOS POSTS */}
+      <section className="space-y-4">
+        <header className="flex items-center justify-between">
+          <h2 className="text-xl md:text-2xl font-bold">Últimos posts</h2>
+          <Link href="/posts" className="text-sm underline underline-offset-2 hover:opacity-80">ver tudo</Link>
+        </header>
+
+        {latest.length === 0 ? (
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-3 md:gap-4">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <div key={i} className="aspect-square rounded-lg bg-neutral-200/10 animate-pulse" />
+            ))}
+            <p className="col-span-full text-sm text-gray-500">
+              Não consegui carregar agora. Tente novamente em instantes.
+            </p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-3 md:gap-4">
+            {latest.map((it) => {
+              const img = it.media_type === "VIDEO" ? (it.thumbnail_url || it.media_url) : it.media_url;
+              return (
+                <Link key={it.id} href={`/posts/${it.id}`} className="group block">
+                  <div className="relative aspect-square overflow-hidden rounded-lg border border-neutral-800 bg-black">
+                    <img
+                      src={img}
+                      alt={pickTitle(it.caption)}
+                      className="h-full w-full object-cover group-hover:opacity-90 transition"
+                      loading="lazy"
+                    />
+                    {it.media_type === "VIDEO" && (
+                      <span className="absolute bottom-2 right-2 text-xs bg-black/70 px-2 py-0.5 rounded">vídeo</span>
+                    )}
+                  </div>
+                  <p className="mt-2 text-sm line-clamp-2">{pickTitle(it.caption)}</p>
+                </Link>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
+      {/* REELS (carrossel horizontal) */}
+      <section className="space-y-4">
+        <header className="flex items-center justify-between">
+          <h2 className="text-xl md:text-2xl font-bold">Reels</h2>
+          <Link href="/reels" className="text-sm underline underline-offset-2 hover:opacity-80">ver todos</Link>
+        </header>
+
+        {reels.length === 0 ? (
+          <div className="flex gap-3 overflow-x-auto pb-2">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <div key={i} className="min-w-[180px] aspect-[9/16] rounded-xl bg-neutral-200/10 animate-pulse" />
+            ))}
+          </div>
+        ) : (
+          <div className="flex gap-3 overflow-x-auto pb-2">
+            {reels.map((it) => {
+              const img = it.thumbnail_url || it.media_url;
+              return (
+                <Link key={it.id} href={`/posts/${it.id}`} className="group block min-w-[180px]">
+                  <div className="relative aspect-[9/16] overflow-hidden rounded-xl border border-neutral-800 bg-black">
+                    <img
+                      src={img}
+                      alt={pickTitle(it.caption)}
+                      className="h-full w-full object-cover group-hover:opacity-90 transition"
+                      loading="lazy"
+                    />
+                    <span className="absolute bottom-2 right-2 text-xs bg-black/70 px-2 py-0.5 rounded">reel</span>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
+      {/* IMAGENS */}
+      <section className="space-y-4">
+        <header className="flex items-center justify-between">
+          <h2 className="text-xl md:text-2xl font-bold">Imagens</h2>
+        </header>
+
+        {images.length === 0 ? (
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
+            {Array.from({ length: 8 }).map((_, i) => (
+              <div key={i} className="aspect-square rounded-lg bg-neutral-200/10 animate-pulse" />
+            ))}
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
+            {images.map((it) => (
+              <Link key={it.id} href={`/posts/${it.id}`} className="group block">
+                <div className="relative aspect-square overflow-hidden rounded-lg border border-neutral-800 bg-black">
+                  <img
+                    src={it.media_url}
+                    alt={pickTitle(it.caption)}
+                    className="h-full w-full object-cover group-hover:opacity-90 transition"
+                    loading="lazy"
+                  />
+                </div>
+              </Link>
+            ))}
+          </div>
+        )}
+      </section>
+    </main>
+  );
+}

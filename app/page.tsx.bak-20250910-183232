@@ -1,0 +1,131 @@
+import { getBaseUrl } from "@/src/lib/http";
+import Link from "next/link";
+import type { Metadata } from "next";
+
+/** Configs básicas do site (troque se quiser) */
+const SITE = {
+  name: "VR Abandonada",
+  slogan: "Feed atualizado diretamente do Instagram",
+  url: (process.env.NEXT_PUBLIC_BASE_URL?.replace(/\/+$/, "")) || "http://localhost:3000",
+  logo: "/icon-512.png", // se quiser, aponte para um PNG quadrado
+  locale: "pt-BR",
+  twitter: "@vr_abandonada"
+};
+
+/** SEO da Home */
+export const metadata: Metadata = {
+  title: `${SITE.name} — notícias e memória de VR`,
+  description: `${SITE.slogan}. Clique abaixo para ver todas as publicações.`,
+  alternates: { canonical: SITE.url },
+  openGraph: {
+    type: "website",
+    url: SITE.url,
+    siteName: SITE.name,
+    title: `${SITE.name} — notícias e memória de VR`,
+    description: `${SITE.slogan}. Clique abaixo para ver todas as publicações.`,
+    images: [{ url: `${SITE.url}/og-home.png`, width: 1200, height: 630, alt: SITE.name }]
+  },
+  twitter: {
+    card: "summary_large_image",
+    site: SITE.twitter,
+    title: `${SITE.name} — notícias e memória de VR`,
+    description: `${SITE.slogan}. Clique abaixo para ver todas as publicações.`,
+    images: [`${SITE.url}/og-home.png`]
+  }
+};
+
+type IGItem = {
+  id: string;
+  media_type: "IMAGE" | "VIDEO" | "CAROUSEL_ALBUM";
+  media_url: string;
+  thumbnail_url?: string;
+  caption?: string;
+  timestamp?: string;
+};
+
+type ApiResp = { items: IGItem[] };
+
+async function fetchLatest(limit = 6): Promise<IGItem[]> {
+  const base = getBaseUrl();
+  const url = new URL(`${base}/api/instagram`);
+  url.searchParams.set("limit", String(limit));
+  try {
+    const res = await fetch(url.toString(), { next: { revalidate: 120 } });
+    if (!res.ok) return [];
+    const data = (await res.json()) as ApiResp;
+    return Array.isArray(data?.items) ? data.items : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Helper para injetar JSON-LD (server component) */
+function JsonLd({ json }: { json: unknown }) {
+  const text = JSON.stringify(json);
+  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: text }} />;
+}
+
+export default async function HomePage() {
+  // Busca os últimos itens para montar o ItemList (rich results)
+  const latest = await fetchLatest(6);
+
+  const itemList = {
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    "itemListElement": latest.map((it, idx) => ({
+      "@type": "ListItem",
+      "position": idx + 1,
+      "url": `${SITE.url}/posts/${it.id}`,
+      "name": (it.caption?.split(/\r?\n/)[0] || "Post VR Abandonada").slice(0, 110),
+      "image": it.media_type === "VIDEO" ? (it.thumbnail_url || it.media_url) : it.media_url
+    }))
+  };
+
+  const organization = {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    "name": SITE.name,
+    "url": SITE.url,
+    "logo": `${SITE.url}${SITE.logo}`
+  };
+
+  const website = {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "name": SITE.name,
+    "url": SITE.url
+    // Opcional: SearchAction se tiver página de busca
+    // "potentialAction": {
+    //   "@type": "SearchAction",
+    //   "target": `${SITE.url}/search?q={query}`,
+    //   "query-input": "required name=query"
+    // }
+  };
+
+  return (
+    <main className="max-w-5xl mx-auto p-4 md:p-6">
+      {/* JSON-LD (Organization, WebSite e ItemList) */}
+      <JsonLd json={organization} />
+      <JsonLd json={website} />
+      {latest.length > 0 && <JsonLd json={itemList} />}
+
+      <nav className="mb-4">
+        <Link href="/posts" className="text-blue-400 hover:text-blue-300 underline">Posts</Link>
+      </nav>
+
+      <h1 className="text-3xl md:text-4xl font-bold">VR Abandonada</h1>
+      <p className="text-sm text-neutral-400 mt-2">
+        {SITE.slogan}. Clique abaixo para ver todas as publicações.
+      </p>
+
+      <div className="mt-6">
+        <Link
+          href="/posts"
+          className="inline-flex items-center px-4 py-2 rounded-md border border-neutral-700 hover:bg-neutral-800"
+        >
+          Ver todos os posts
+        </Link>
+      </div>
+    </main>
+  );
+}

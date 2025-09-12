@@ -1,0 +1,9 @@
+{
+  "file": "app\\globals.css",
+  "sha256": "00cd01925470dba7a50d0503c340a885bc4ad721f11eee75250ef83b934db209",
+  "createdAt": "2025-09-12T10:46:33.3748549-03:00",
+  "blocks": {
+    "home": false,
+    "theme": true
+  }
+}

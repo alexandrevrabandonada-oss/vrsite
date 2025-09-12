@@ -1,0 +1,143 @@
+"use client";
+import * as React from "react";
+
+// --- util: extrai texto do post (caption/artigo) a partir do DOM
+function extractPostText(): string {
+  if (typeof window === "undefined") return "";
+  // prioriza <article>, senão pega <main>
+  const candidate = (document.querySelector("article") || document.querySelector("main")) as HTMLElement | null;
+  let text = candidate?.innerText || "";
+  // fallback em meta tags
+  if (!text) {
+    const ogT = (document.querySelector('meta[property="og:title"]') as HTMLMetaElement | null)?.content || "";
+    const ogD = (document.querySelector('meta[property="og:description"]') as HTMLMetaElement | null)?.content || "";
+    text = [ogT, ogD].filter(Boolean).join(". ");
+  }
+  return (text || "").replace(/\s+/g, " ").trim().slice(0, 10000);
+}
+
+export default function PostActions() {
+  const supported = typeof window !== "undefined" && "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
+  const synth = supported ? window.speechSynthesis : null;
+
+  const [text, setText] = React.useState<string>("");
+  const [rate, setRate] = React.useState<number>(1);
+  const [speaking, setSpeaking] = React.useState<boolean>(false);
+  const utterRef = React.useRef<SpeechSynthesisUtterance | null>(null);
+
+  // carrega texto do DOM quando montar
+  React.useEffect(() => {
+    const t = extractPostText();
+    setText(t);
+    return () => {
+      try { if (synth) synth.cancel(); } catch {}
+    };
+  }, []);
+
+  // cria utterance sempre que texto/taxa mudar (se estiver falando, reinicia)
+  React.useEffect(() => {
+    if (!supported) return;
+    const u = new SpeechSynthesisUtterance(text || "");
+    u.lang = "pt-BR";
+    u.rate = rate;     // 0.1 a 10 (usaremos 1 / 1.25 / 1.5)
+    u.pitch = 1;
+    u.onstart = () => setSpeaking(true);
+    u.onend   = () => setSpeaking(false);
+    u.onerror = () => setSpeaking(false);
+    utterRef.current = u;
+    // se já estava falando, reinicia com os novos params
+    if (speaking && synth) {
+      synth.cancel();
+      synth.speak(u);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [text, rate]);
+
+  function handlePlayPause() {
+    if (!supported || !synth || !utterRef.current) return;
+    if (speaking) {
+      synth.pause();
+      setSpeaking(false);
+      return;
+    }
+    // se estava pausado, retoma
+    if (synth.paused) {
+      synth.resume();
+      setSpeaking(true);
+      return;
+    }
+    // inicia do zero
+    synth.cancel();
+    synth.speak(utterRef.current);
+  }
+
+  function handleStop() {
+    if (!supported || !synth) return;
+    synth.cancel();
+    setSpeaking(false);
+  }
+
+  function changeRate(next: number) {
+    setRate(next);
+  }
+
+  // sem suporte: não renderiza barra (evita erro em desktop antigo)
+  if (!supported) return null;
+
+  // barra fixa no rodapé (mobile-first)
+  return (
+    <div className="fixed bottom-0 inset-x-0 z-40 border-t border-neutral-800 bg-neutral-950/90 backdrop-blur supports-[backdrop-filter]:bg-neutral-950/70">
+      <div className="mx-auto max-w-3xl px-3 py-2 flex items-center justify-between gap-2">
+        {/* OUVIr */}
+        <div className="flex items-center gap-2">
+          <button
+            onClick={handlePlayPause}
+            className="px-3 py-1.5 rounded-md bg-neutral-800 hover:bg-neutral-700 text-sm"
+            aria-label={speaking ? "Pausar leitura" : "Ouvir post"}
+          >
+            {speaking ? "Pausar" : "Ouvir"}
+          </button>
+          <button
+            onClick={handleStop}
+            className="px-3 py-1.5 rounded-md bg-neutral-800 hover:bg-neutral-700 text-sm"
+            aria-label="Parar leitura"
+          >
+            Parar
+          </button>
+          <div className="hidden sm:flex items-center gap-1 text-xs text-neutral-300 ml-1">
+            <span>Velocidade:</span>
+            <button
+              onClick={() => changeRate(1)}
+              className={"px-2 py-1 rounded border " + (rate===1 ? "border-amber-400" : "border-neutral-700")}
+              aria-label="Velocidade 1x"
+            >1x</button>
+            <button
+              onClick={() => changeRate(1.25)}
+              className={"px-2 py-1 rounded border " + (rate===1.25 ? "border-amber-400" : "border-neutral-700")}
+              aria-label="Velocidade 1.25x"
+            >1.25x</button>
+            <button
+              onClick={() => changeRate(1.5)}
+              className={"px-2 py-1 rounded border " + (rate===1.5 ? "border-amber-400" : "border-neutral-700")}
+              aria-label="Velocidade 1.5x"
+            >1.5x</button>
+          </div>
+        </div>
+
+        {/* Lugares reservados para próximos passos (Resumo e Meme) */}
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => alert("Resumo: em breve (passo 8.2)")}
+            className="px-3 py-1.5 rounded-md border border-neutral-700 text-sm"
+            aria-label="Resumo do post"
+          >Resumo</button>
+          <button
+            onClick={() => alert("Meme: em breve (passo 8.3)")}
+            className="px-3 py-1.5 rounded-md border border-neutral-700 text-sm"
+            aria-label="Gerar meme"
+          >Meme</button>
+        </div>
+      </div>
+    </div>
+  );
+}

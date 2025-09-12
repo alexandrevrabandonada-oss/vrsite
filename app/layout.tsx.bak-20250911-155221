@@ -1,0 +1,72 @@
+import "./globals.css";
+import type { Metadata } from "next";
+import Script from "next/script";
+
+import TabBar from "@/src/components/TabBar";
+import CaptureModal from "@/src/components/CaptureModal";
+import SwRegister from "@/src/components/SwRegister";
+
+export const metadata: Metadata = {
+  title: "VR Abandonada",
+  description: "Portal interativo de luta & diversão — notícias, reels e mobilização.",
+  manifest: "/manifest.webmanifest",
+  themeColor: "#111111",
+};
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  const gaId = process.env.NEXT_PUBLIC_GA_ID;
+  const fbPixel = process.env.NEXT_PUBLIC_FB_PIXEL_ID;
+
+  return (
+    <html lang="pt-BR">
+      <body className="bg-neutral-950 text-neutral-100 pb-20">
+        <header className="max-w-6xl mx-auto px-4 py-4">
+          <a href="/" className="text-xl font-bold">VR Abandonada</a>
+        </header>
+
+        <main className="min-h-[60vh] max-w-6xl mx-auto px-4">
+          {children}
+        </main>
+
+        {/* componentes fixos */}
+        <TabBar />
+        <CaptureModal />
+        <SwRegister />
+
+        {/* Google Analytics (opcional via env) */}
+        {gaId && (
+          <>
+            <Script src={`https://www.googletagmanager.com/gtag/js?id=${gaId}`} strategy="afterInteractive" />
+            <Script id="ga-init" strategy="afterInteractive">{`
+              window.dataLayer = window.dataLayer || [];
+              function gtag(){dataLayer.push(arguments);}
+              gtag('js', new Date());
+              gtag('config', '${gaId}');
+            `}</Script>
+          </>
+        )}
+
+        {/* Facebook Pixel (opcional via env) */}
+        {fbPixel && (
+          <>
+            <Script id="fb-pixel" strategy="afterInteractive">{`
+              !function(f,b,e,v,n,t,s)
+              {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+              n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+              if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+              n.queue=[];t=b.createElement(e);t.async=!0;
+              t.src=v;s=b.getElementsByTagName(e)[0];
+              s.parentNode.insertBefore(t,s)}(window, document,'script',
+              'https://connect.facebook.net/en_US/fbevents.js');
+              fbq('init', '${fbPixel}');
+              fbq('track', 'PageView');
+            `}</Script>
+            <noscript>
+              <img height="1" width="1" style={{display:"none"}} src={`https://www.facebook.com/tr?id=${fbPixel}&ev=PageView&noscript=1`} />
+            </noscript>
+          </>
+        )}
+      </body>
+    </html>
+  );
+}

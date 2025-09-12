@@ -1,0 +1,17 @@
+{
+  "name": "vr-site-pack",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vercel dev",
+    "deploy": "vercel --prod",
+    "verify": "node -e \"console.log('OK')\"",
+    "prebuild": "node --experimental-modules scripts/generate-articles-from-pdfs.mjs || node scripts/generate-articles-from-pdfs.mjs",
+    "build": "next build"
+  },
+  "dependencies": {
+    "fast-glob": "^3.3.2",
+    "pdf-lib": "^1.17.1",
+    "slugify": "^1.6.6"
+  }
+}

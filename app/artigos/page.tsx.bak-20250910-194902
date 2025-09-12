@@ -1,0 +1,53 @@
+// app/artigos/page.tsx
+import fs from "fs";
+import path from "path";
+import Link from "next/link";
+
+type Article = {
+  slug: string;
+  title?: string;
+  summary?: string;
+  author?: string;
+  year?: number | string;
+  file?: string;
+  publicPath?: string;
+};
+
+export const dynamic = "force-static";
+
+export default async function ArtigosPage() {
+  const file = path.join(process.cwd(), "public", "data", "articles.json");
+  let items: Article[] = [];
+
+  try {
+    const j = JSON.parse(fs.readFileSync(file, "utf8"));
+    items = j?.items || [];
+  } catch {
+    items = [];
+  }
+
+  return (
+    <main className="max-w-5xl mx-auto px-4 py-8 space-y-6">
+      <Link href="/" className="text-blue-600 hover:underline">← Voltar à Home</Link>
+      <h1 className="text-2xl font-bold">Artigos</h1>
+
+      {!items.length ? (
+        <p className="text-gray-600">Nenhum artigo listado.</p>
+      ) : (
+        <ul className="space-y-4">
+          {items.map((it) => (
+            <li key={it.slug} className="border rounded p-4 bg-white">
+              <Link className="text-lg font-semibold text-blue-700 hover:underline" href={`/artigos/${it.slug}`}>
+                {it.title || it.slug}
+              </Link>
+              {it.summary ? <p className="text-gray-700 mt-1">{it.summary}</p> : null}
+              <div className="text-sm text-gray-500 mt-1">
+                {it.author ? it.author : null}{it.year ? ` • ${it.year}` : null}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </main>
+  );
+}

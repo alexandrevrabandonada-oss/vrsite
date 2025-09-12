@@ -1,0 +1,23 @@
+import Link from "next/link";
+
+export default function TopBar(){
+  return (
+    <header className="vr-topbar">
+      <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
+        <Link href="/" className="brand">
+          {/* Troque o src abaixo por /brand/logo-vr.png se já existir */}
+          <img src="/brand/logo-vr.png" alt="VR" onError={(e:any)=>{ e.currentTarget.src="/icons/icon-192.png"; }} />
+          <span>VR <span className="vr-accent">Abandonada</span></span>
+        </Link>
+
+        <nav aria-label="Navegação principal">
+          <Link className="link" href="/posts">Posts</Link>
+          <Link className="link" href="/reels">Reels</Link>
+          <Link className="link" href="/artigos">Artigos</Link>
+          <Link className="link" href="/mobilize">Mobilize</Link>
+          <Link className="cta"   href="/perfil">Perfil</Link>
+        </nav>
+      </div>
+    </header>
+  );
+}

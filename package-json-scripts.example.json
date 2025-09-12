@@ -1,0 +1,6 @@
+{
+  "scripts": {
+    "prebuild": "node --experimental-modules scripts/generate-articles-from-pdfs.mjs || node scripts/generate-articles-from-pdfs.mjs",
+    "build": "next build"
+  }
+}

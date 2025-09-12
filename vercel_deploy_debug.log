@@ -1,0 +1,4 @@
+Vercel CLI 46.1.1
+Retrieving project…
+Deploying alexandrevrabandonada-oss-projects/vrsite
+Error: request to https://api.vercel.com/v13/deployments?teamId=team_LBVwyK8FQMO7tA3hzVXXeumF failed, reason: read ECONNRESET

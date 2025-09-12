@@ -1,0 +1,18 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* --- VR Abandonada base theme tweaks --- */
+:root { 
+  --bg: #0b0b0b;
+  --fg: #eaeaea;
+}
+html, body { background: var(--bg); color: var(--fg); }
+a { @apply text-blue-400 hover:text-blue-300 underline-offset-2; }
+.btn { @apply inline-flex items-center px-3 py-1.5 rounded-md font-medium bg-vr-yellow text-black hover:opacity-90 transition; }
+.card { @apply rounded-xl border border-neutral-800 bg-neutral-900/60 shadow; }
+
+
+@layer utilities {
+  .bg-vr-yellow { background-color:#E5C300; }
+}

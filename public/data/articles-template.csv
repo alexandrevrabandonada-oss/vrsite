@@ -1,0 +1,4 @@
+id,title,authors,year,category,source,url,summary
+historia-exemplo,História urbana de VR,Ana Silva;João Souza,2017,historia,Revista A,https://example.org/historia-exemplo,Estudo sobre a evolução urbana de Volta Redonda.
+poluicao-exemplo,Poluição atmosférica e saúde,L. Santos,2020,poluicao,Revista B,https://example.org/poluicao-exemplo,Análise dos impactos na saúde pública.
+educacao-exemplo,Ensino técnico e emprego,C. Duarte;F. Ramos,2019,educacao,Revista C,https://example.org/educacao-exemplo,Correlação entre ensino e empregabilidade.

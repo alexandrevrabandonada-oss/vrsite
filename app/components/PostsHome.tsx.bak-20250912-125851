@@ -1,0 +1,198 @@
+"use client";
+
+import { useEffect, useState } from "react";
+
+type Post = { slug?: string; title?: string; excerpt?: string; cover?: string; url?: string; };
+
+function normalize(items: any[]): Post[] {
+  return (items || []).map((p: any) => ({
+    slug: p.slug || p.id || p._id,
+    title: p.title || p.name || "Post",
+    excerpt: p.excerpt || p.summary || p.description || "",
+    cover: p.cover || p.image,
+    url: p.url,
+  }));
+}
+
+async function fetchJson(url: string){ 
+  const r = await fetch(url, { cache: "no-store" });
+  if (!r.ok) throw new Error(String(r.status));
+  return r.json();
+}
+
+/** Extrai posts de um Document (HTML normal ou de um iframe) */
+function extractFromDocument(doc: Document, limit=6): Post[] {
+  const anchors = Array.from(doc.querySelectorAll('a[href^="/posts/"]'));
+  const seen = new Set<string>();
+  const items: Post[] = [];
+  for (const a of anchors){
+    const href = a.getAttribute("href") || "";
+    if (!href || seen.has(href)) continue;
+    seen.add(href);
+
+    let title = (a.textContent || "").trim();
+    if (!title){
+      const h = a.querySelector("h2,h3,h4") || a.closest("article")?.querySelector("h2,h3,h4");
+      if (h) title = (h.textContent || "").trim();
+    }
+
+    let cover = (a.querySelector("img") as HTMLImageElement | null)?.getAttribute("src") || undefined;
+    if (!cover){
+      const sibImg = a.closest("article")?.querySelector("img");
+      if (sibImg) cover = (sibImg as HTMLImageElement).getAttribute("src") || undefined;
+    }
+
+    let excerpt = a.closest("article")?.querySelector("p")?.textContent?.trim();
+    if (!excerpt){
+      const nextP = a.parentElement?.querySelector("p");
+      excerpt = nextP?.textContent?.trim() || "";
+    }
+
+    const slug = href.replace(/^\/posts\//, "").replace(/\/$/, "");
+    items.push({ slug, title: title || slug, cover, excerpt, url: href });
+    if (items.length >= limit) break;
+  }
+  return items;
+}
+
+/** Tenta raspar o HTML "estático" de /posts (se tiver SSR) */
+async function scrapeFromHtml(limit=6): Promise<Post[]>{
+  const r = await fetch("/posts", { cache: "no-store" });
+  if (!r.ok) throw new Error("404");
+  const html = await r.text();
+  const parser = new DOMParser();
+  const doc = parser.parseFromString(html, "text/html");
+  return extractFromDocument(doc, limit);
+}
+
+/** Raspa via iframe para pegar o conteúdo que a página /posts renderiza no cliente */
+function scrapeFromIframe(limit=6, timeoutMs=8000): Promise<Post[]>{
+  return new Promise((resolve, reject) => {
+    try{
+      const iframe = document.createElement("iframe");
+      iframe.src = "/posts";
+      Object.assign(iframe.style, { position:"fixed", left:"-9999px", top:"-9999px", width:"0px", height:"0px" });
+      iframe.setAttribute("aria-hidden","true");
+
+      let cleaned = false;
+      const cleanup = () => { if (cleaned) return; cleaned = true; try { document.body.removeChild(iframe); } catch {} };
+
+      const timer = window.setTimeout(() => { cleanup(); reject(new Error("iframe-timeout")); }, timeoutMs);
+
+      iframe.onload = () => {
+        try {
+          const doc = iframe.contentDocument || iframe.contentWindow?.document;
+          if (!doc) throw new Error("no-doc");
+          // espera um tick para hidratar
+          setTimeout(() => {
+            try{
+              const items = extractFromDocument(doc, limit);
+              window.clearTimeout(timer);
+              cleanup();
+              resolve(items);
+            }catch(e){
+              window.clearTimeout(timer); cleanup(); reject(e as any);
+            }
+          }, 150);
+        } catch (e){ window.clearTimeout(timer); cleanup(); reject(e as any); }
+      };
+
+      document.body.appendChild(iframe);
+    }catch(e){ reject(e as any); }
+  });
+}
+
+export default function PostsHome(){
+  const [posts, setPosts] = useState<Post[] | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    // 0) Ouve dados reais se a /posts enviar via postMessage
+    function onMsg(ev: MessageEvent){
+      if (ev.origin !== window.location.origin) return;
+      const data = ev.data || {};
+      if (data.type === "VR_POSTS_DATA" && Array.isArray(data.items)){
+        if (!cancelled && data.items.length){
+          setPosts(normalize(data.items).slice(0,6));
+        }
+      }
+    }
+    window.addEventListener("message", onMsg);
+
+    (async () => {
+      // 1) API
+      try {
+        const d1 = await fetchJson("/api/posts?limit=6");
+        const arr1 = Array.isArray(d1?.posts) ? d1.posts : Array.isArray(d1) ? d1 : [];
+        if (!cancelled && arr1.length){ setPosts(normalize(arr1)); return; }
+      } catch {}
+
+      // 2) /public/posts.json
+      try {
+        const d2 = await fetchJson("/posts.json");
+        const arr2 = Array.isArray(d2?.posts) ? d2.posts : Array.isArray(d2) ? d2 : [];
+        if (!cancelled && arr2.length){ setPosts(normalize(arr2)); return; }
+      } catch {}
+
+      // 3) HTML SSR de /posts
+      try {
+        const arr3 = await scrapeFromHtml(6);
+        if (!cancelled && arr3.length){ setPosts(arr3); return; }
+      } catch {}
+
+      // 4) Iframe (client-render)
+      try {
+        const arr4 = await scrapeFromIframe(6, 9000);
+        if (!cancelled && arr4.length){ setPosts(arr4); return; }
+      } catch {}
+    })();
+
+    // injeta o iframe mesmo quando já vier API/JSON — ele pode atualizar com dados mais recentes por postMessage
+    const iframe = document.createElement("iframe");
+    iframe.src = "/posts";
+    Object.assign(iframe.style, { position:"fixed", left:"-9999px", top:"-9999px", width:"1px", height:"1px" });
+    iframe.setAttribute("aria-hidden", "true");
+    document.body.appendChild(iframe);
+
+    return () => {
+      cancelled = true;
+      window.removeEventListener("message", onMsg);
+      try { document.body.removeChild(iframe); } catch {}
+    };
+  }, []);
+
+  return (
+    <section className="container vr-posts-home">
+      <div className="vr-posts-header">
+        <h2 className="text-2xl md:text-3xl font-semibold">Posts recentes</h2>
+        <a href="/posts" className="btn-secondary">Ver todos</a>
+      </div>
+
+      {!posts && (
+        <div className="posts-grid">
+          {Array.from({length:6}).map((_,i)=>(
+            <div key={i} className="card skeleton" aria-hidden />
+          ))}
+        </div>
+      )}
+
+      {posts && posts.length > 0 && (
+        <div className="posts-grid">
+          {posts.map((p,idx)=>{
+            const href = p.url || (p.slug ? `/posts/${p.slug}` : "/posts");
+            return (
+              <a key={idx} href={href} className="card card-hover post-card">
+                {p.cover && <img src={p.cover} alt="" className="post-cover" />}
+                <div className="post-body">
+                  <h3 className="post-title">{p.title}</h3>
+                  {p.excerpt && <p className="post-excerpt text-muted">{p.excerpt}</p>}
+                </div>
+              </a>
+            );
+          })}
+        </div>
+      )}
+    </section>
+  );
+}

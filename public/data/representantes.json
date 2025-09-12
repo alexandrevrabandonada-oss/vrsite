@@ -1,0 +1,33 @@
+[
+  {
+    "nivel": "Vereador",
+    "cidade": "Volta Redonda",
+    "nome": "Exemplo Vereador 1",
+    "partido": "ABC",
+    "telefone": "+55 24 99999-0001",
+    "email": "vereador1@camaravr.rj.gov.br",
+    "whatsapp": "+5524999990001",
+    "instagram": "https://instagram.com/vereador1",
+    "twitter": "https://x.com/vereador1"
+  },
+  {
+    "nivel": "Deputado Estadual",
+    "estado": "RJ",
+    "nome": "Exemplo Dep. Estadual",
+    "partido": "DEF",
+    "telefone": "+55 21 98888-1111",
+    "email": "dep.estadual@alerj.rj.gov.br",
+    "whatsapp": "+5521988881111",
+    "instagram": "https://instagram.com/depestadual"
+  },
+  {
+    "nivel": "Deputado Federal",
+    "estado": "RJ",
+    "nome": "Exemplo Dep. Federal",
+    "partido": "GHI",
+    "telefone": "+55 61 97777-2222",
+    "email": "dep.federal@camara.leg.br",
+    "whatsapp": "+5561977772222",
+    "instagram": "https://instagram.com/depfederal"
+  }
+]

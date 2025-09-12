@@ -1,0 +1,29 @@
+import "./globals.css";
+import type { Metadata } from "next";
+import TabBar from "@/src/components/TabBar";
+// SwRegister só se existir (não quebra se o caminho não existir): comente a linha se não tiver
+import SwRegister from "@/src/components/SwRegister";
+
+export const metadata: Metadata = {
+  title: "VR Abandonada",
+  description: "Site interativo com feed do Instagram, artigos e mobilização.",
+  metadataBase: new URL("http://localhost:3000")
+};
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="pt-BR">
+      <body className="bg-neutral-950 text-neutral-100 pb-16">
+        <header className="max-w-6xl mx-auto px-4 py-4">
+          <a href="/" className="text-xl font-bold">VR Abandonada</a>
+        </header>
+
+        {children}
+
+        <TabBar />
+        {/* Se não tiver SwRegister.tsx, pode remover a linha abaixo */}
+        <SwRegister />
+      </body>
+    </html>
+  );
+}

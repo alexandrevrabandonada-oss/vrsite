@@ -1,0 +1,26 @@
+{
+    "name":  "vr-site-starter",
+    "version":  "1.0.0",
+    "private":  true,
+    "scripts":  {
+                    "prebuild":  "node scripts/generate-articles-from-pdfs.mjs || node --experimental-modules scripts/generate-articles-from-pdfs.mjs",
+                    "dev":  "next dev",
+                    "build":  "next build",
+                    "start":  "next start",
+                    "lint":  "next lint"
+                },
+    "dependencies":  {
+                         "next":  "14.2.32",
+                         "react":  "^18.3.1",
+                         "react-dom":  "^18.3.1"
+                     },
+    "devDependencies":  {
+                            "typescript":  "^5.6.3",
+                            "@types/node":  "^20.11.30",
+                            "@types/react":  "^18.2.66",
+                            "autoprefixer":  "^10.4.20",
+                            "postcss":  "^8.4.47",
+                            "tailwindcss":  "^3.4.13"
+                        },
+    "type":  "module"
+}

@@ -1,0 +1,8 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* estilos globais do projeto VR Abandonada */
+body {
+  @apply bg-black text-white;
+}

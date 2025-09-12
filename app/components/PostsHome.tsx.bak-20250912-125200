@@ -1,0 +1,104 @@
+"use client";
+
+import { useEffect, useState } from "react";
+
+type Post = { slug?: string; title?: string; excerpt?: string; cover?: string; url?: string; };
+
+function normalize(items: any[]): Post[] {
+  return (items || []).map((p: any) => ({
+    slug: p.slug || p.id || p._id,
+    title: p.title || p.name || "Post",
+    excerpt: p.excerpt || p.summary || p.description || "",
+    cover: p.cover || p.image,
+    url: p.url,
+  }));
+}
+
+async function fetchJson(url: string){ 
+  const r = await fetch(url, { cache: "no-store" });
+  if (!r.ok) throw new Error(String(r.status));
+  return r.json();
+}
+
+export default function PostsHome(){
+  const [posts, setPosts] = useState<Post[] | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    // 1) Ouve dados reais vindos do /posts (ClientGrid -> postMessage)
+    function onMsg(ev: MessageEvent){
+      if (ev.origin !== window.location.origin) return;
+      const data = ev.data || {};
+      if (data.type === "VR_POSTS_DATA" && Array.isArray(data.items)){
+        if (!cancelled && data.items.length){
+          setPosts(normalize(data.items).slice(0,6));
+        }
+      }
+    }
+    window.addEventListener("message", onMsg);
+
+    // 2) tenta API/JSON enquanto o /posts não respondeu
+    (async () => {
+      try {
+        const d1 = await fetchJson("/api/posts?limit=6").catch(()=>null);
+        const arr1 = d1 ? (Array.isArray(d1.posts) ? d1.posts : Array.isArray(d1) ? d1 : []) : [];
+        if (!cancelled && !posts && arr1.length){ setPosts(normalize(arr1)); return; }
+
+        const d2 = await fetchJson("/posts.json").catch(()=>null);
+        const arr2 = d2 ? (Array.isArray(d2.posts) ? d2.posts : Array.isArray(d2) ? d2 : []) : [];
+        if (!cancelled && !posts && arr2.length){ setPosts(normalize(arr2)); return; }
+      } catch {}
+    })();
+
+    // 3) injeta iframe invisível de /posts para disparar o postMessage
+    const iframe = document.createElement("iframe");
+    iframe.src = "/posts";
+    iframe.style.position = "fixed";
+    iframe.style.left = "-9999px";
+    iframe.style.top = "-9999px";
+    iframe.width = "1"; iframe.height = "1";
+    iframe.setAttribute("aria-hidden", "true");
+    document.body.appendChild(iframe);
+
+    return () => {
+      cancelled = true;
+      window.removeEventListener("message", onMsg);
+      try { document.body.removeChild(iframe); } catch {}
+    };
+  }, []);
+
+  return (
+    <section className="container vr-posts-home">
+      <div className="vr-posts-header">
+        <h2 className="text-2xl md:text-3xl font-semibold">Posts recentes</h2>
+        <a href="/posts" className="btn-secondary">Ver todos</a>
+      </div>
+
+      {!posts && (
+        <div className="posts-grid">
+          {Array.from({length:6}).map((_,i)=>(
+            <div key={i} className="card skeleton" aria-hidden />
+          ))}
+        </div>
+      )}
+
+      {posts && posts.length > 0 && (
+        <div className="posts-grid">
+          {posts.map((p,idx)=>{
+            const href = p.url || (p.slug ? `/posts/${p.slug}` : "/posts");
+            return (
+              <a key={idx} href={href} className="card card-hover post-card">
+                {p.cover && <img src={p.cover} alt="" className="post-cover" />}
+                <div className="post-body">
+                  <h3 className="post-title">{p.title}</h3>
+                  {p.excerpt && <p className="post-excerpt text-muted">{p.excerpt}</p>}
+                </div>
+              </a>
+            );
+          })}
+        </div>
+      )}
+    </section>
+  );
+}

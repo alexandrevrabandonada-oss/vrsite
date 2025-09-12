@@ -1,0 +1,53 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ===========================
+   Paleta VR Abandonada
+   =========================== */
+:root {
+  --bg: #0a0a0a;            /* fundo principal */
+  --bg-soft: #111213;       /* cartões/barras */
+  --text: #f3f4f6;          /* texto claro */
+  --muted: #9ca3af;         /* texto secundário */
+  --line: #1f2937;          /* bordas */
+  --accent: #f5c518;        /* amarelo (acento) */
+  --danger: #ef4444;
+}
+
+html, body { height: 100%; }
+body {
+  @apply antialiased;
+  background-color: var(--bg);
+  color: var(--text);
+}
+
+/* Tipografia */
+h1,h2,h3 { @apply tracking-wide; }
+h1 { @apply text-3xl md:text-4xl font-extrabold; }
+h2 { @apply text-2xl md:text-3xl font-bold; }
+a { color: var(--text); }
+a:hover { color: white; }
+
+/* Utilidades */
+.vr-card {
+  background: var(--bg-soft);
+  border: 1px solid var(--line);
+  @apply rounded-xl;
+}
+.vr-accent { color: var(--accent); }
+.vr-btn {
+  @apply inline-flex items-center gap-2 px-4 py-2 rounded-md font-medium;
+  background: rgba(245,197,24,0.1);
+  border: 1px solid rgba(245,197,24,0.35);
+  color: var(--accent);
+}
+.vr-btn:hover { background: rgba(245,197,24,0.18); }
+
+/* Herói com gradiente sutil + textura (se tiver /images/hero.jpg em public) */
+.vr-hero {
+  background:
+    radial-gradient(1200px 400px at 10% -20%, rgba(245,197,24,0.12), transparent 60%),
+    radial-gradient(900px 300px at 90% 0%, rgba(245,197,24,0.07), transparent 60%),
+    var(--bg);
+}

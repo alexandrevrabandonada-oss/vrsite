@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8">
+  <title>Últimas do Instagram</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  <link rel="stylesheet" href="/styles/feed.css">
+</head>
+<body>
+  <header class="container">
+    <nav>
+      <a href="/">Início</a>
+      <a href="/instagram">Instagram</a>
+    </nav>
+  </header>
+
+  <main id="main" class="container" tabindex="-1">
+    <h1>Últimas do Instagram</h1>
+
+    <section id="feed" aria-live="polite"></section>
+
+    <button id="loadMore" class="btn" hidden>Carregar mais</button>
+    <div id="sentinel" aria-hidden="true"></div>
+  </main>
+
+  <script type="module" src="/scripts/feed.js"></script>
+</body>
+</html>

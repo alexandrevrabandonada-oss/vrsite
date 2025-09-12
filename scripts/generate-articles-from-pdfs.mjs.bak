@@ -1,0 +1,115 @@
+import fs from "fs";
+import path from "path";
+import fg from "fast-glob";
+import slugify from "slugify";
+import { PDFDocument } from "pdf-lib";
+import pdfParse from "pdf-parse";
+
+const ROOT = process.cwd();
+const ARTICLES_DIR = path.join(ROOT, "public", "articles");
+const OUT_DIR = path.join(ROOT, "public", "data");
+const OUT_FILE = path.join(OUT_DIR, "articles.json");
+
+function safe(val, fallback = null) {
+  if (!val) return fallback;
+  if (typeof val === "string") return val.trim() || fallback;
+  return val;
+}
+
+function inferYearFromText(text) {
+  if (!text) return null;
+  const m = text.match(/(?:19|20)\d{2}/);
+  return m ? parseInt(m[0], 10) : null;
+}
+
+function inferYearFromName(name) {
+  const m = name.match(/(19|20)\d{2}/);
+  return m ? parseInt(m[0], 10) : null;
+}
+
+function makeSlug(title, fallback) {
+  const base = title || fallback || "artigo";
+  return slugify(base, { lower: true, strict: true });
+}
+
+async function extractMeta(filePath) {
+  try {
+    const buffer = fs.readFileSync(filePath);
+    const pdfDoc = await PDFDocument.load(buffer, { ignoreEncryption: true });
+    return {
+      title: safe(pdfDoc.getTitle()),
+      author: safe(pdfDoc.getAuthor()),
+      subject: safe(pdfDoc.getSubject()),
+      keywords: safe(pdfDoc.getKeywords()),
+      producer: safe(pdfDoc.getProducer()),
+      creator: safe(pdfDoc.getCreator()),
+    };
+  } catch {
+    return {};
+  }
+}
+
+async function extractSummary(filePath, maxLen = 400) {
+  try {
+    const buffer = fs.readFileSync(filePath);
+    const data = await pdfParse(buffer);
+    if (data.text) {
+      const clean = data.text.replace(/\s+/g, " ").trim();
+      if (!clean) return null;
+      return clean.slice(0, maxLen) + (clean.length > maxLen ? "..." : "");
+    }
+  } catch {}
+  return null;
+}
+
+function tagsFromPath(absFile, rootDir) {
+  const rel = path.relative(rootDir, absFile).replace(/\\/g, "/");
+  const parts = rel.split("/");
+  // all folder names (except filename) -> tags
+  return parts.slice(0, -1).map((p) => p.replace(/[_-]+/g, " ").trim()).filter(Boolean);
+}
+
+async function main() {
+  if (!fs.existsSync(ARTICLES_DIR)) {
+    console.error("[generate-articles] Pasta public/articles não existe.");
+    fs.mkdirSync(ARTICLES_DIR, { recursive: true });
+  }
+  fs.mkdirSync(OUT_DIR, { recursive: true });
+
+  const files = await fg("**/*.pdf", { cwd: ARTICLES_DIR, dot: false, absolute: true, caseSensitiveMatch: false });
+  const items = [];
+  for (const abs of files) {
+    const stat = fs.statSync(abs);
+    const filename = path.basename(abs);
+    const nameNoExt = filename.replace(/\.pdf$/i, "");
+    const meta = await extractMeta(abs);
+    const summary = await extractSummary(abs);
+    const title = safe(meta.title, nameNoExt);
+    const author = safe(meta.author, "Desconhecido");
+    const year = inferYearFromText(summary) || inferYearFromText(meta.subject) || inferYearFromName(filename);
+    const slug = makeSlug(title, nameNoExt);
+    const file = "/articles/" + path.relative(ARTICLES_DIR, abs).replace(/\\/g, "/");
+    const tags = tagsFromPath(abs, ARTICLES_DIR);
+
+    items.push({
+      slug,
+      title,
+      author,
+      year: year || null,
+      file,
+      sizeBytes: stat.size,
+      modifiedISO: stat.mtime.toISOString(),
+      tags,
+      summary: summary || "Resumo não disponível.",
+    });
+  }
+
+  // sort newer first (by mtime)
+  items.sort((a, b) => new Date(b.modifiedISO) - new Date(a.modifiedISO));
+
+  const payload = { generatedAt: new Date().toISOString(), count: items.length, items };
+  fs.writeFileSync(OUT_FILE, JSON.stringify(payload, null, 2), "utf8");
+  console.log(`[PDF-AUTO-INDEX v2] Gerado ${OUT_FILE} com ${items.length} itens.`);
+}
+
+main();

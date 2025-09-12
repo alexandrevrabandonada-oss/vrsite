@@ -1,0 +1,83 @@
+"use client";
+
+import { useEffect, useState } from "react";
+
+type Post = {
+  slug?: string; id?: string|number; _id?: string|number;
+  title?: string; name?: string;
+  excerpt?: string; summary?: string; description?: string;
+  cover?: string; image?: string; url?: string; date?: string;
+};
+
+function normSlug(p: Post): string | undefined {
+  if (p.slug) return String(p.slug);
+  if (p.id) return String(p.id);
+  if (p._id) return String(p._id);
+  if (p.url) try { const u = new URL(p.url); return u.pathname.replace(/^\/|\/$/g, ""); } catch {}
+}
+
+export default function PostsHome(){
+  const [posts, setPosts] = useState<Post[]|null>(null);
+  const [err, setErr] = useState<string|null>(null);
+
+  useEffect(() => {
+    let cancel = false;
+    (async () => {
+      try{
+        const r = await fetch("/api/posts?limit=6", { cache: "no-store" });
+        if(!r.ok) throw new Error(String(r.status));
+        const data = await r.json();
+        const arr: Post[] =
+          Array.isArray((data as any)?.posts) ? (data as any).posts :
+          Array.isArray(data) ? (data as any) :
+          Array.isArray((data as any)?.items) ? (data as any).items : [];
+        if(!cancel) setPosts(arr.slice(0,6));
+      }catch{
+        if(!cancel) setErr("Não foi possível carregar os posts agora.");
+      }
+    })();
+    return () => { cancel = true };
+  }, []);
+
+  return (
+    <section className="container vr-posts-home">
+      <div className="vr-posts-header">
+        <h2 className="text-2xl md:text-3xl font-semibold">Posts recentes</h2>
+        <a href="/posts" className="btn-secondary">Ver todos</a>
+      </div>
+
+      {!posts && !err && (
+        <div className="posts-grid">
+          {Array.from({length:6}).map((_,i)=>(
+            <div key={i} className="card skeleton" aria-hidden />
+          ))}
+        </div>
+      )}
+
+      {err && (
+        <div className="text-muted" role="status">{err} <a href="/posts" className="btn-secondary" style={{marginLeft:8}}>Abrir /posts</a></div>
+      )}
+
+      {posts && posts.length > 0 && (
+        <div className="posts-grid">
+          {posts.map((p,idx)=>{
+            const slug = normSlug(p);
+            const href = slug ? `/posts/${slug}` : (p.url || "/posts");
+            const title = p.title || p.name || "Post";
+            const excerpt = p.excerpt || p.summary || p.description || "";
+            const cover = p.cover || p.image;
+            return (
+              <a key={idx} href={href} className="card card-hover post-card">
+                {cover && <img src={cover} alt="" className="post-cover" />}
+                <div className="post-body">
+                  <h3 className="post-title">{title}</h3>
+                  {excerpt && <p className="post-excerpt text-muted">{excerpt}</p>}
+                </div>
+              </a>
+            );
+          })}
+        </div>
+      )}
+    </section>
+  );
+}

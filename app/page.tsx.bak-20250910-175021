@@ -1,0 +1,95 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+
+// Helper: base URL (sem barra final)
+function baseUrl() {
+  const raw = process.env.NEXT_PUBLIC_BASE_URL?.trim();
+  return (raw && raw.replace(/\/+$/, "")) || "http://localhost:3000";
+}
+
+// ------- SEO -------
+export async function generateMetadata(): Promise<Metadata> {
+  const base = baseUrl();
+  const title = "VR Abandonada";
+  const description = "Memória, direitos e denúncias — role pra ver mais. Feed automático do Instagram + páginas de post.";
+
+  return {
+    title,
+    description,
+    metadataBase: new URL(base),
+    alternates: { canonical: "/" },
+    robots: { index: true, follow: true },
+    openGraph: {
+      type: "website",
+      url: base + "/",
+      siteName: title,
+      title,
+      description,
+      locale: "pt_BR",
+      images: [`${base}/og.png`], // mantenha/adicione og.png se quiser
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: [`${base}/og.png`],
+    },
+  };
+}
+
+// ------- Home (Server Component) -------
+export default async function HomePage() {
+  const base = baseUrl();
+
+  // JSON-LD: WebSite + Organization
+  const jsonLd = [
+    {
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      "name": "VR Abandonada",
+      "url": base + "/",
+      "potentialAction": {
+        "@type": "SearchAction",
+        "target": base + "/pesquisa?q={search_term_string}",
+        "query-input": "required name=search_term_string"
+      }
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "Organization",
+      "name": "VR Abandonada",
+      "url": base + "/",
+      "logo": base + "/favicon.ico",
+      "sameAs": ["https://www.instagram.com/vrabandonada"]
+    }
+  ];
+
+  return (
+    <main className="max-w-6xl mx-auto p-4 md:p-6">
+      {/* JSON-LD */}
+      <script
+        type="application/ld+json"
+        suppressHydrationWarning
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
+
+      <nav className="mb-6">
+        <Link href="/posts" className="text-sm underline hover:opacity-80">Posts</Link>
+      </nav>
+
+      <h1 className="text-3xl md:text-4xl font-extrabold">VR Abandonada</h1>
+      <p className="mt-2 text-neutral-300">
+        Feed atualizado diretamente do Instagram. Clique abaixo para ver todas as publicações.
+      </p>
+
+      <div className="mt-6">
+        <Link
+          href="/posts"
+          className="inline-flex items-center px-4 py-2 rounded-md border border-neutral-700 hover:bg-neutral-800"
+        >
+          Ver todos os posts
+        </Link>
+      </div>
+    </main>
+  );
+}

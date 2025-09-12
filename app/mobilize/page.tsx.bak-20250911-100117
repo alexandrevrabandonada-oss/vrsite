@@ -1,0 +1,9 @@
+export const metadata = { title: "Mobilize — VR Abandonada" };
+export default function Page(){
+  return (
+    <main className="max-w-3xl mx-auto p-6">
+      <h1 className="text-2xl font-bold">Mobilize</h1>
+      <p className="text-neutral-300">Em breve: denúncias, contatos e campanhas.</p>
+    </main>
+  );
+}

@@ -1,0 +1,3 @@
+@import url('/styles/feed.css');
+#media{margin:8px 0}
+#media img,#media video{max-width:100%;border-radius:16px;display:block}

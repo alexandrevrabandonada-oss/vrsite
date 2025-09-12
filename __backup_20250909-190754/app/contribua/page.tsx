@@ -1,0 +1,1 @@
+export default function Contribua(){return (<div><h1 className='text-2xl font-bold'>Contribua</h1><p className='text-zinc-400'>Envie denúncias, fotos ou documentos. (Em breve formulário)</p></div>);}

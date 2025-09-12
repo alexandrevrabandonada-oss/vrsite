@@ -1,0 +1,23 @@
+[
+  {
+    "id": 1,
+    "slug": "primeiro-post",
+    "title": "Primeiro Post de Teste",
+    "excerpt": "Esse é um post de exemplo para testar a Home.",
+    "cover": "/placeholder.png"
+  },
+  {
+    "id": 2,
+    "slug": "segundo-post",
+    "title": "Segundo Post",
+    "excerpt": "Outro exemplo de conteúdo, puxado direto do JSON.",
+    "cover": "/placeholder.png"
+  },
+  {
+    "id": 3,
+    "slug": "terceiro-post",
+    "title": "Mais um Post",
+    "excerpt": "Esse é só mais um para preencher a grade.",
+    "cover": "/placeholder.png"
+  }
+]

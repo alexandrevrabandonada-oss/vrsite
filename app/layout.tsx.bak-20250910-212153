@@ -1,0 +1,26 @@
+import type { Metadata } from "next";
+import TabBar from "@/src/components/TabBar";
+import "./globals.css";
+import TabBar from "@/src/components/TabBar";
+import SwRegister from "@/src/components/SwRegister";
+import TabBar from "@/src/components/TabBar";
+
+export const metadata: Metadata = {
+  title: "VR Abandonada",
+  description: "Feed atualizado diretamente do Instagram",
+};
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="pt-BR">
+      <body className="bg-neutral-950 text-neutral-100">
+        <header className="max-w-6xl mx-auto px-4 py-4">
+          <a href="/" className="text-xl font-bold">VR Abandonada</a>
+        </header>
+        {children}
+        <SwRegister />
+        <TabBar />
+
+    </html>
+  );
+}
