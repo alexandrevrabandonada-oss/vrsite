@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useRef, useState, useCallback } from "react";
 import Reel from "@/src/components/Reel";
@@ -31,7 +31,7 @@ export default function ReelsClient() {
     if (loading || end) return;
     setLoading(true);
     try {
-      const url = new URL("/api/instagram", window.location.origin);
+      const url = new URL("/api/posts", window.location.origin);
       url.searchParams.set("limit", "6");
       if (cursor) url.searchParams.set("cursor", cursor);
       const res = await fetch(url.toString(), { cache: "no-store" });
@@ -68,14 +68,14 @@ export default function ReelsClient() {
     return () => io.disconnect();
   }, [load]);
 
-  // navegação por teclado
+  // navegaÃ§Ã£o por teclado
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       const snaps = Array.from(document.querySelectorAll<HTMLElement>("[data-snap]"));
       if (!snaps.length) return;
       const y = window.scrollY;
       let idx = 0;
-      // encontra o snap mais próximo do topo
+      // encontra o snap mais prÃ³ximo do topo
       let min = Infinity;
       snaps.forEach((el, i) => {
         const d = Math.abs(el.getBoundingClientRect().top);
@@ -97,9 +97,9 @@ export default function ReelsClient() {
   return (
     <main className="min-h-[100svh]">
       <header className="mx-auto max-w-5xl px-4 pt-6 pb-2">
-        <h1 className="text-2xl font-bold">Ao vivo — VR Abandonada</h1>
+        <h1 className="text-2xl font-bold">Ao vivo â€” VR Abandonada</h1>
         <p className="text-sm text-neutral-400">
-          Role para ver mais. Fonte: Instagram Graph → fallback em arquivo.
+          Role para ver mais. Fonte: Instagram Graph â†’ fallback em arquivo.
         </p>
       </header>
 
@@ -116,7 +116,7 @@ export default function ReelsClient() {
 
         {loading && (
           <div className="h-20 flex items-center justify-center text-neutral-400">
-            carregando…
+            carregandoâ€¦
           </div>
         )}
         {end && (
@@ -128,3 +128,4 @@ export default function ReelsClient() {
     </main>
   );
 }
+

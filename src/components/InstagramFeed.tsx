@@ -21,7 +21,7 @@ export default function InstagramFeed() {
     try {
       setLoading(true);
       setError("");
-      const r = await fetch("/api/posts?limit=6", { cache: "no-store" });
+      const r = await fetch("/api/posts?limit=6", { cache: ""no-store""no-store""no-store"" });
       const j = await r.json();
       if (!Array.isArray(j?.items)) throw new Error("Formato inesperado");
       setItems(j.items);
@@ -41,7 +41,7 @@ export default function InstagramFeed() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h2 className="text-xl font-semibold">Últimos posts</h2>
+        <h2 className="text-xl font-semibold">Ãšltimos posts</h2>
         <button
           disabled={loading}
           onClick={load}
@@ -80,5 +80,8 @@ export default function InstagramFeed() {
     </div>
   );
 }
+
+
+
 
 

@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState } from "react";
 
@@ -48,8 +48,8 @@ export default function PostsHome(){
     const env = (typeof process !== "undefined" && (process.env as any)?.NEXT_PUBLIC_POSTS_URL)
       ? String((process.env as any).NEXT_PUBLIC_POSTS_URL) : "";
 
-    // ÚNICA FONTE VÁLIDA NO PROJETO + opcional via .env:
-    const sources = [env, "/api/instagram?limit=6"].filter(Boolean) as string[];
+    // ÃšNICA FONTE VÃLIDA NO PROJETO + opcional via .env:
+    const sources = [env, "/api/posts?limit=6"].filter(Boolean) as string[];
 
     for (const u of sources){
       if (dead) break;
@@ -65,7 +65,7 @@ export default function PostsHome(){
         }
       }catch{}
     }
-    if (!dead){ setPosts([]); setErr("Não foi possível carregar agora."); }
+    if (!dead){ setPosts([]); setErr("NÃ£o foi possÃ­vel carregar agora."); }
   })(); return ()=>{ dead = true }; },[]);
 
   return (
@@ -104,7 +104,7 @@ export default function PostsHome(){
                     <img src={cover} alt="" className="post-cover"
                       onError={(e)=>{ const wrap=(e.currentTarget.parentElement as HTMLElement); if(wrap) wrap.setAttribute("data-fallback","1"); }} />
                   ) : (
-                    <div className="post-cover-fallback" aria-hidden>Vídeo</div>
+                    <div className="post-cover-fallback" aria-hidden>VÃ­deo</div>
                   )}
                 </div>
                 <div className="post-body">
