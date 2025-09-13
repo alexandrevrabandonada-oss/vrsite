@@ -1,66 +1,69 @@
-import type { Metadata } from "next";
-import { getArticle, getArticles } from "@/src/lib/articles";
 import { notFound } from "next/navigation";
+import fs from "node:fs";
+import path from "node:path";
 
-type Props = { params: { slug: string } };
+type Artigo = {
+  slug: string;
+  title: string;
+  excerpt?: string;
+  content?: string;
+  cover?: string;
+};
 
-export async function generateStaticParams(){
-  const items = await getArticles();
-  return items.map(a => ({ slug: a.slug }));
+function slugify(s: string) {
+  return String(s)
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/(^-|-$)/g, "");
 }
 
-export async function generateMetadata({ params }: Props): Promise<Metadata>{
-  const a = await getArticle(params.slug);
-  if (!a) return { title: "Artigo não encontrado" };
+function loadAll(): Artigo[] {
+  try {
+    const p = path.join(process.cwd(), "public", "data", "articles.json");
+    const raw = fs.readFileSync(p, "utf8");
+    const arr = JSON.parse(raw);
+    return (Array.isArray(arr) ? arr : []).map((a: any) => ({
+      ...a,
+      slug: a?.slug ?? slugify(a?.title ?? ""),
+    }));
+  } catch {
+    return [];
+  }
+}
+
+export async function generateStaticParams() {
+  return loadAll().map(a => ({ slug: a.slug }));
+}
+
+export async function generateMetadata({ params }: { params: { slug: string } }) {
+  const list = loadAll();
+  const s = decodeURIComponent(params.slug || "");
+  const art = list.find(a => a.slug === s);
+  if (!art) return {};
   return {
-    title: a.title,
-    description: a.description || "Artigo em PDF",
+    title: art.title,
+    description: art.excerpt ?? "",
     openGraph: {
-      title: a.title,
-      type: "article",
-      url: `/artigos/${a.slug}`
+      title: art.title,
+      description: art.excerpt ?? "",
+      images: art.cover ? [art.cover] : [],
     },
   };
 }
 
-export default async function ArticlePage({ params }: Props){
-  const a = await getArticle(params.slug);
-  if (!a) notFound();
-
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "ScholarlyArticle",
-    "name": a.title,
-    "url": `/artigos/${a.slug}`,
-    "datePublished": a.date,
-    "author": Array.isArray(a.authors) ? a.authors.map(n => ({ "@type": "Person", "name": n })) : undefined
-  };
+export default function Page({ params }: { params: { slug: string } }) {
+  const s = decodeURIComponent(params.slug || "");
+  const list = loadAll();
+  const art = list.find(a => a.slug === s);
+  if (!art) return notFound();
 
   return (
-    <main className="max-w-6xl mx-auto p-4 md:p-6">
-      <a href="/artigos" className="text-sm text-blue-400 hover:underline">&larr; Voltar</a>
-      <h1 className="text-2xl md:text-3xl font-bold mt-2">{a.title}</h1>
-      {Array.isArray(a.authors) && a.authors.length > 0 && (
-        <p className="text-sm text-neutral-400 mt-1">{a.authors.join(", ")}</p>
-      )}
-
-      <div className="mt-4 rounded-lg overflow-hidden border border-neutral-800 bg-black">
-        <iframe
-          src={`${a.file}#toolbar=1&navpanes=0`}
-          className="w-full h-[80vh]"
-          title={a.title}
-        />
-      </div>
-
-      <div className="mt-4 flex gap-3">
-        <a href={a.file} download className="px-4 py-2 rounded-md bg-white text-black">Baixar PDF</a>
-        <a href={a.file} target="_blank" className="px-4 py-2 rounded-md border border-neutral-700">Abrir em nova aba</a>
-      </div>
-
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-      />
+    <main className="container prose-invert">
+      <h1 className="text-3xl font-semibold mb-4">{art.title}</h1>
+      {art.excerpt && <p className="text-muted-foreground mb-6">{art.excerpt}</p>}
+      {art.cover && <img src={art.cover} alt="" className="rounded-xl mb-6" />}
+      {art.content ? <article dangerouslySetInnerHTML={{ __html: art.content }} /> : null}
     </main>
   );
 }
