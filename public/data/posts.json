@@ -1,0 +1,18 @@
+[
+  {
+    "id": "post-de-teste-1",
+    "slug": "post-de-teste-1",
+    "title": "VR Abandonada — post de teste 1",
+    "excerpt": "Exemplo de post apenas para validar /api/posts.",
+    "image": "/images/sample1.jpg",
+    "createdAt": "2025-09-01T12:00:00Z"
+  },
+  {
+    "id": "post-de-teste-2",
+    "slug": "post-de-teste-2",
+    "title": "VR Abandonada — post de teste 2",
+    "excerpt": "Segundo exemplo de post para testes.",
+    "image": "/images/sample2.jpg",
+    "createdAt": "2025-09-02T12:00:00Z"
+  }
+]
