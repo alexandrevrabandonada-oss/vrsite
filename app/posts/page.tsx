@@ -1,17 +1,17 @@
-﻿import Link from "next/link";
+import Link from "next/link";
 
 type Post = { id?: string|number; slug?: string; title?: string; excerpt?: string; cover?: string; url?: string; permalink?: string; media_type?: string };
 
 function internalHref(p: Post): string {
-  if (p?.id != null && String(p.id).length>0) return /posts/;
-  if (p?.slug) return /posts/;
+  if (p?.id != null && String(p.id).length>0) return `/posts/${p.id}`;
+  if (p?.slug) return `/posts/${p.slug}`;
   const u = String(p?.permalink ?? p?.url ?? "");
   const m = u.match(/(\d{8,})/);
-  return m ? /posts/ : "/posts";
+  return m ? `/posts/${m[1]}` : "/posts";
 }
 
 async function getPosts(): Promise<Post[]>{
-  const r = await fetch(${process.env.VERCEL_URL ? "https://" + process.env.VERCEL_URL : "http://localhost:3000"}/api/posts?limit=24, { cache: "no-store" });
+  const r = await fetch(`/api/posts?limit=24`, { cache: "no-store" });
   if(!r.ok) return [];
   const d = await r.json();
   return Array.isArray(d?.posts) ? d.posts : [];

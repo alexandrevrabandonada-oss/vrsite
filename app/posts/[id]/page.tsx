@@ -1,8 +1,7 @@
-﻿type Post = { id?: string|number; slug?: string; title?: string; excerpt?: string; cover?: string; url?: string; permalink?: string; media_type?: string };
+type Post = { id?: string|number; slug?: string; title?: string; excerpt?: string; cover?: string; url?: string; permalink?: string; media_type?: string };
 
 async function getPost(id: string){
-  const base = process.env.VERCEL_URL ? https:// : "http://localhost:3000";
-  const r = await fetch(${base}/api/posts?id=, { cache: "no-store" });
+  const r = await fetch(`/api/posts?id=${encodeURIComponent(id)}`, { cache: "no-store" });
   if(!r.ok) return null;
   const d = await r.json();
   return d?.post ?? null;

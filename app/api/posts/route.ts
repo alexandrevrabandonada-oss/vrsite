@@ -1,4 +1,4 @@
-﻿import { NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 
 type Raw = any;
 
@@ -26,10 +26,9 @@ function normalizeOne(p: any){
 }
 
 function baseUrl(req: Request) {
-  // garante URL absoluta em serverless
   const host = process.env.VERCEL_URL || req.headers.get("host") || "localhost:3000";
   const proto = host.includes("localhost") ? "http" : "https";
-  return ${proto}://System.Management.Automation.Internal.Host.InternalHost;
+  return `${proto}://${host}`;
 }
 
 export async function GET(req: Request) {
@@ -44,13 +43,11 @@ export async function GET(req: Request) {
 
   const r = await fetch(url.toString(), { cache: "no-store" });
   if (!r.ok) {
-    return NextResponse.json({ posts: [], error: upstream  }, { status: 200 });
+    return NextResponse.json({ posts: [], error: `upstream ${r.status}` }, { status: 200 });
   }
 
-  // detalhe direto (pass-through) quando id é usado
   if (id) {
     const one = await r.json();
-    // protege contra null/empty
     const arr = Array.isArray(one) ? one : (one ? [one] : []);
     const norm = arr.length ? normalizeOne(arr[0]) : null;
     return NextResponse.json({ post: norm }, { status: 200 });

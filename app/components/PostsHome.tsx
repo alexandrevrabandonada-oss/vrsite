@@ -1,15 +1,15 @@
-﻿"use client";
+"use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 
 type Post = { id?: string|number; slug?: string; title?: string; excerpt?: string; cover?: string; url?: string; permalink?: string; media_type?: string };
 
 function internalHref(p: Post): string {
-  if (p?.id != null && String(p.id).length>0) return /posts/;
-  if (p?.slug) return /posts/;
+  if (p?.id != null && String(p.id).length>0) return `/posts/${p.id}`;
+  if (p?.slug) return `/posts/${p.slug}`;
   const u = String(p?.permalink ?? p?.url ?? "");
   const m = u.match(/(\d{8,})/);
-  return m ? /posts/ : "/posts";
+  return m ? `/posts/${m[1]}` : "/posts";
 }
 
 export default function PostsHome(){
@@ -24,9 +24,9 @@ export default function PostsHome(){
         const arr:Post[] = Array.isArray(d?.posts) ? d.posts : [];
         if(!dead){ setPosts(arr); return; }
       }else{
-        if(!dead){ setErr(API /api/posts ); setPosts([]); }
+        if(!dead){ setErr(`API /api/posts ${r.status}`); setPosts([]); }
       }
-    }catch(e:any){
+    }catch{
       if(!dead){ setErr("Falha ao carregar"); setPosts([]); }
     }
   })(); return ()=>{ dead=true }; },[]);
@@ -58,7 +58,6 @@ export default function PostsHome(){
               <Link key={idx} href={href} className="card card-hover post-card">
                 <div className="post-media" data-fallback={!cover ? "1" : undefined}>
                   {cover ? (
-                    // mantendo <img> simples para não alterar estrutura existente
                     <img src={cover} alt="" className="post-cover"
                          onError={(e)=>{ const wrap=(e.currentTarget.parentElement as HTMLElement); if(wrap) wrap.setAttribute("data-fallback","1"); }} />
                   ) : (
