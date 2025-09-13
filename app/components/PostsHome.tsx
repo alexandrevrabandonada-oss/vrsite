@@ -1,10 +1,10 @@
-"use client";
+﻿"use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 
 type Post = { id?: string|number; slug?: string; title?: string; excerpt?: string; cover?: string; url?: string; permalink?: string; media_type?: string };
 
-function internalHref(p: Post): string {
+function hrefOf(p: Post): string {
   if (p?.id != null && String(p.id).length>0) return `/posts/${p.id}`;
   if (p?.slug) return `/posts/${p.slug}`;
   const u = String(p?.permalink ?? p?.url ?? "");
@@ -14,22 +14,22 @@ function internalHref(p: Post): string {
 
 export default function PostsHome(){
   const [posts, setPosts] = useState<Post[]|null>(null);
-  const [err, setErr]     = useState<string|null>(null);
+  const [err, setErr] = useState<string|undefined>(undefined);
 
-  useEffect(()=>{ let dead=false; (async()=>{
+  useEffect(()=>{ let dead=false;(async()=>{
     try{
       const r = await fetch("/api/posts?limit=6", { cache: "no-store" });
       if(r.ok){
         const d:any = await r.json();
         const arr:Post[] = Array.isArray(d?.posts) ? d.posts : [];
-        if(!dead){ setPosts(arr); return; }
+        if(!dead) setPosts(arr);
       }else{
-        if(!dead){ setErr(`API /api/posts ${r.status}`); setPosts([]); }
+        if(!dead){ setErr(`API ${r.status}`); setPosts([]); }
       }
     }catch{
       if(!dead){ setErr("Falha ao carregar"); setPosts([]); }
     }
-  })(); return ()=>{ dead=true }; },[]);
+  })(); return ()=>{dead=true}; },[]);
 
   return (
     <section className="container vr-posts-home">
@@ -50,23 +50,15 @@ export default function PostsHome(){
       {Array.isArray(posts) && posts.length>0 && (
         <div className="posts-grid">
           {posts.map((p,idx)=>{
-            const href    = internalHref(p);
-            const title   = p.title   ?? "";
-            const excerpt = p.excerpt ?? "";
-            const cover   = p.cover   ?? "";
+            const href = hrefOf(p);
             return (
               <Link key={idx} href={href} className="card card-hover post-card">
-                <div className="post-media" data-fallback={!cover ? "1" : undefined}>
-                  {cover ? (
-                    <img src={cover} alt="" className="post-cover"
-                         onError={(e)=>{ const wrap=(e.currentTarget.parentElement as HTMLElement); if(wrap) wrap.setAttribute("data-fallback","1"); }} />
-                  ) : (
-                    <div className="post-cover-fallback" aria-hidden>Vídeo</div>
-                  )}
+                <div className="post-media" data-fallback={!p.cover ? "1" : undefined}>
+                  {p.cover ? <img src={p.cover} alt="" className="post-cover" /> : <div className="post-cover-fallback" aria-hidden>Vídeo</div>}
                 </div>
                 <div className="post-body">
-                  <h3 className="post-title">{title || "post"}</h3>
-                  {excerpt && <p className="post-excerpt">{excerpt}</p>}
+                  <h3 className="post-title">{p.title ?? "post"}</h3>
+                  {p.excerpt && <p className="post-excerpt">{p.excerpt}</p>}
                 </div>
               </Link>
             );
@@ -75,9 +67,7 @@ export default function PostsHome(){
       )}
 
       {Array.isArray(posts) && posts.length===0 && (
-        <div className="text-muted" role="status">
-          {err ?? "Sem resultados agora."} <Link href="/posts" className="underline">Abrir /posts</Link>
-        </div>
+        <div className="text-muted">{err ?? "Sem resultados agora."} <Link href="/posts" className="underline">Abrir /posts</Link></div>
       )}
     </section>
   );
