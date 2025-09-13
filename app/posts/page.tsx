@@ -1,27 +1,46 @@
-﻿"use client";
-import React from "react";
+﻿import Link from "next/link";
 
-export default function PostsPage() {
-  const [posts, setPosts] = React.useState<any[]>([]);
-  React.useEffect(() => {
-    (async () => {
-      try {
-        const r = await fetch("/api/posts?limit=24", { cache: "no-store" });
-        const j = await r.json();
-        const arr = Array.isArray(j) ? j : (Array.isArray(j?.posts) ? j.posts : []);
-        setPosts(arr);
-      } catch { setPosts([]); }
-    })();
-  }, []);
+type Post = { id?: string|number; slug?: string; title?: string; excerpt?: string; cover?: string; url?: string; permalink?: string; media_type?: string };
+
+function internalHref(p: Post): string {
+  if (p?.id != null && String(p.id).length>0) return /posts/;
+  if (p?.slug) return /posts/;
+  const u = String(p?.permalink ?? p?.url ?? "");
+  const m = u.match(/(\d{8,})/);
+  return m ? /posts/ : "/posts";
+}
+
+async function getPosts(): Promise<Post[]>{
+  const r = await fetch(${process.env.VERCEL_URL ? "https://" + process.env.VERCEL_URL : "http://localhost:3000"}/api/posts?limit=24, { cache: "no-store" });
+  if(!r.ok) return [];
+  const d = await r.json();
+  return Array.isArray(d?.posts) ? d.posts : [];
+}
+
+export default async function PostsPage(){
+  const posts = await getPosts();
   return (
-    <main className="p-4">
-      <h1 className="text-2xl mb-4">Todos os posts</h1>
-      <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-        {posts.map((p:any, i:number) => (
-          <a key={i} href={`/posts/${p.shortcode || p.slug || p.id || p.pk || p.code || ""}`} className="block p-3 rounded-lg bg-zinc-800/60">
-            <div className="font-medium">{p.title || p.caption || "Sem título"}</div>
-          </a>
-        ))}
+    <main className="container">
+      <h1 className="text-3xl font-semibold mb-4">Todos os posts</h1>
+      {posts.length===0 && <div className="text-muted">Nada para mostrar agora.</div>}
+      <div className="posts-grid">
+        {posts.map((p,idx)=>{
+          const href    = internalHref(p);
+          const title   = p.title   ?? "";
+          const excerpt = p.excerpt ?? "";
+          const cover   = p.cover   ?? "";
+          return (
+            <Link key={idx} href={href} className="card card-hover post-card">
+              <div className="post-media" data-fallback={!cover ? "1" : undefined}>
+                {cover ? <img src={cover} alt="" className="post-cover" /> : <div className="post-cover-fallback" aria-hidden>Vídeo</div>}
+              </div>
+              <div className="post-body">
+                <h3 className="post-title">{title || "post"}</h3>
+                {excerpt && <p className="post-excerpt">{excerpt}</p>}
+              </div>
+            </Link>
+          );
+        })}
       </div>
     </main>
   );
