@@ -49,7 +49,7 @@ export default function PostsHome(){
       ? String((process.env as any).NEXT_PUBLIC_POSTS_URL) : "";
 
     // ÚNICA FONTE VÁLIDA NO PROJETO + opcional via .env:
-    const sources = [env, "/api/instagram?limit=6"].filter(Boolean) as string[];
+    const sources = [env, "/api/posts?limit=6"].filter(Boolean) as string[];
 
     for (const u of sources){
       if (dead) break;
@@ -119,4 +119,5 @@ export default function PostsHome(){
     </section>
   );
 }
+
 
