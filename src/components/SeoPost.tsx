@@ -31,7 +31,7 @@ function safeJSON(obj: any) {
 async function fetchPostById(id: string): Promise<IGItem | null> {
   const base = getBaseUrl();
   try {
-    const res = await fetch(`${base}/api/instagram?id=${encodeURIComponent(id)}`, { cache: "no-store" });
+    const res = await fetch(`${base}/api/posts?limit=6?id=${encodeURIComponent(id)}`, { cache: "no-store" });
     if (!res.ok) return null;
     const data = await res.json();
     // endpoint aceita id único? fallback: buscar nos primeiros 24
@@ -41,7 +41,7 @@ async function fetchPostById(id: string): Promise<IGItem | null> {
       if (found) return found as IGItem;
     }
     // fallback extra: busca lista e filtra
-    const res2 = await fetch(`${base}/api/instagram?limit=24`, { next: { revalidate: 60 } });
+    const res2 = await fetch(`${base}/api/posts?limit=6`, { next: { revalidate: 60 } });
     if (res2.ok) {
       const d2 = await res2.json();
       if (Array.isArray(d2?.items)) {

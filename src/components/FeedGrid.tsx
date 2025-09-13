@@ -24,7 +24,7 @@ export default function FeedGrid({ initialLimit = 9 }: { initialLimit?: number }
     setLoading(true);
     try {
       const limit = Math.max(3, Math.min(12, initialLimit));
-      const res = await fetch(`/api/instagram?limit=${limit}`, { cache: 'no-store' });
+      const res = await fetch(`/api/posts?limit=${limit}`, { cache: 'no-store' });
       const json = await res.json();
       const items: Post[] = json.items || [];
       if (items.length === 0) setDone(true);
@@ -49,3 +49,4 @@ export default function FeedGrid({ initialLimit = 9 }: { initialLimit?: number }
     </div>
   );
 }
+

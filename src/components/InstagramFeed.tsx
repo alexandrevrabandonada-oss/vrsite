@@ -21,7 +21,7 @@ export default function InstagramFeed() {
     try {
       setLoading(true);
       setError("");
-      const r = await fetch("/api/instagram", { cache: "no-store" });
+      const r = await fetch("/api/posts?limit=6", { cache: "no-store" });
       const j = await r.json();
       if (!Array.isArray(j?.items)) throw new Error("Formato inesperado");
       setItems(j.items);

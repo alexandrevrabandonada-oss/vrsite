@@ -16,7 +16,7 @@ async function loadPage(limit = 6, cursor?: string) {
   const qs = new URLSearchParams();
   qs.set("limit", String(limit));
   if (cursor) qs.set("cursor", cursor);
-  const res = await fetch(`/api/instagram?${qs.toString()}`, { cache: "no-store" });
+  const res = await fetch(`/api/posts?${qs.toString()}`, { cache: "no-store" });
   if (!res.ok) throw new Error("Falha ao carregar feed");
   return res.json() as Promise<{ items: IgItem[]; nextCursor?: string | null; source: string }>;
 }

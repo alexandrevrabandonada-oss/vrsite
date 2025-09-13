@@ -20,7 +20,7 @@ export default function FeedGrid({ initialLimit = PAGE }: { initialLimit?: numbe
     setLoading(true);
     try {
       const limit = page === 1 ? initialLimit : PAGE;
-      const res = await fetch(`/api/instagram?limit=${limit}`, { cache: "no-store" });
+      const res = await fetch(`/api/posts?limit=6?limit=${limit}`, { cache: "no-store" });
       const data = (await res.json()) as ApiResp;
       if (!data?.items?.length) {
         setDone(true);
@@ -70,3 +70,4 @@ export default function FeedGrid({ initialLimit = PAGE }: { initialLimit?: numbe
     </>
   );
 }
+

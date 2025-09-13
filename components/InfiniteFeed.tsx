@@ -38,7 +38,7 @@ export default function InfiniteFeed({
     setLoading(true);
     try {
       const base = getBaseUrl();
-      const url = new URL(`${base}/api/instagram`);
+      const url = new URL(`${base}/api/posts?limit=6`);
       url.searchParams.set("limit", "18");
       url.searchParams.set("after", after);
       const res = await fetch(url.toString(), { cache: "no-store" });

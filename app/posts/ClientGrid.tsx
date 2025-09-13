@@ -28,7 +28,7 @@ export default function ClientGrid({ initialItems, initialAfter }: { initialItem
     setLoading(true);
     try {
       const base = getBaseUrl();
-      const url = new URL(`${base}/api/instagram`);
+      const url = new URL(`${base}/api/posts`);
       url.searchParams.set("limit", "12");
       if (after) url.searchParams.set("after", after);
       const res = await fetch(url.toString(), { cache: "no-store" });

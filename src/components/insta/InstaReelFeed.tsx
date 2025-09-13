@@ -39,7 +39,7 @@ export default function InstaReelFeed({ initialLimit = 6 }: { initialLimit?: num
     abortRef.current = ac;
 
     try {
-      const url = `/api/instagram?limit=${initialLimit}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`;
+      const url = `/api/posts?limit=6?limit=${initialLimit}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`;
       const res = await fetch(url, { signal: ac.signal, cache: "no-store" });
       const data: ApiRes = await res.json();
 
@@ -134,3 +134,4 @@ export default function InstaReelFeed({ initialLimit = 6 }: { initialLimit?: num
     </section>
   );
 }
+

@@ -11,7 +11,7 @@ async function loadPage(triggeredByUser=false){
   if (loading || done) return;
   loading = true; loadMoreBtn.disabled = true;
 
-  const url = cursor ? `/api/instagram?after=${encodeURIComponent(cursor)}` : '/api/instagram';
+  const url = cursor ? `/api/posts?limit=6?after=${encodeURIComponent(cursor)}` : '/api/posts?limit=6';
 
   let data;
   try{
@@ -69,3 +69,4 @@ if ('IntersectionObserver' in window) {
 } else {
   loadMoreBtn.hidden = false;
 }
+

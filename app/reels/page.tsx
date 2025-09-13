@@ -11,7 +11,7 @@ type IGItem = {
 
 async function fetchIG(limit = 20): Promise<IGItem[]> {
   const base = getBaseUrl?.() || process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000";
-  const url = new URL(`${base}/api/instagram`);
+  const url = new URL(`${base}/api/posts?limit=6`);
   url.searchParams.set("limit", String(limit));
   const res = await fetch(url.toString(), { next: { revalidate: 60 } });
   if (!res.ok) return [];

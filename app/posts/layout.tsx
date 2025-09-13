@@ -26,7 +26,7 @@ type ApiResponse = { items: IGItem[] };
 async function getFirstBatch(): Promise<IGItem[]> {
   const base = getBaseUrl();
   try {
-    const res = await fetch(`${base}/api/instagram?limit=12`, { cache: "no-store" });
+    const res = await fetch(`${base}/api/posts?limit=6`, { cache: "no-store" });
     if (!res.ok) return [];
     const data = (await res.json()) as ApiResponse;
     return Array.isArray(data?.items) ? data.items : [];

@@ -11,7 +11,7 @@ type IGItem = {
 
 export async function GET() {
   const base = getBaseUrl();
-  const url = new URL(`${base}/api/instagram`);
+  const url = new URL(`${base}/api/posts?limit=6`);
   url.searchParams.set("limit", "50");
 
   let items: IGItem[] = [];

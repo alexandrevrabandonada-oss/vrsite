@@ -12,7 +12,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ];
 
   try {
-    const res = await fetch(`${base}/api/instagram?limit=50`, { next: { revalidate: 300 } });
+    const res = await fetch(`${base}/api/posts?limit=6`, { next: { revalidate: 300 } });
     if (!res.ok) return staticEntries;
 
     const data = await res.json();

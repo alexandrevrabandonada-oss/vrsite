@@ -34,7 +34,7 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(req.url);
 
   // API instagram
-  if (url.pathname.startsWith("/api/instagram")) {
+  if (url.pathname.startsWith("/api/posts?limit=6")) {
     event.respondWith(staleWhileRevalidate(req));
     return;
   }

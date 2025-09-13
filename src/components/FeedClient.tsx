@@ -23,7 +23,7 @@ export default function FeedClient() {
     if (loading || done) return;
     setLoading(true);
     try {
-      const url = cursor ? `/api/instagram?after=${encodeURIComponent(cursor)}` : `/api/instagram`;
+      const url = cursor ? `/api/posts?limit=6?after=${encodeURIComponent(cursor)}` : `/api/posts?limit=6`;
       const res = await fetch(url, { cache: "no-store" });
       const j: ApiResp = await res.json().catch(() => ({} as any));
 
@@ -93,3 +93,4 @@ export default function FeedClient() {
     </div>
   );
 }
+

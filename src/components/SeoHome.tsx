@@ -12,7 +12,7 @@ export default async function SeoHome() {
   // Tenta pegar os últimos 12 posts para montar um ItemList
   let items: Array<{ id: string; caption?: string; timestamp?: string }> = [];
   try {
-    const res = await fetch(`${base}/api/instagram?limit=12`, { next: { revalidate: 300 } });
+    const res = await fetch(`${base}/api/posts?limit=6`, { next: { revalidate: 300 } });
     if (res.ok) {
       const data = await res.json();
       if (Array.isArray(data?.items)) {
