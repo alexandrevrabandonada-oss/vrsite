@@ -1,54 +1,40 @@
-type Post = { id?: string|number; slug?: string; title?: string; excerpt?: string; cover?: string; url?: string; permalink?: string; media_type?: string };
+import Link from "next/link";
 
-async function getPosts(): Promise<Post[]> {
-  const r = await fetch("/api/posts?limit=24", { cache: "no-store" });
-  if(!r.ok) return [];
-  const d = await r.json();
-  const arr = Array.isArray(d?.posts) ? d.posts : (Array.isArray(d) ? d : []);
-  return arr;
+export const dynamic = "force-dynamic";
+
+type Post = { id: string; slug: string; title: string; excerpt?: string; image?: string; };
+
+async function getPosts(): Promise<Post[]>{
+  try{
+    const r = await fetch("/api/posts?limit=24", { cache: "no-store" });
+    if(!r.ok) return [];
+    const d = await r.json();
+    const arr = Array.isArray(d?.posts) ? d.posts : [];
+    return arr as Post[];
+  }catch{
+    return [];
+  }
 }
 
-function hrefFor(p: Post): string {
-  if (p?.id != null && String(p.id).length>0) return `/posts/${p.id}`;
-  if (p?.slug) return `/posts/${p.slug}`;
-  const u = String(p?.permalink ?? p?.url ?? "");
-  const m = u.match(/(\d{10,})/);
-  return m ? `/posts/${m[1]}` : "/posts";
-}
-
-export default async function Page() {
+export default async function PostsPage(){
   const posts = await getPosts();
-
+  if(!posts.length){
+    return <div className="p-6"><h1 className="text-2xl font-semibold mb-4">Todos os posts</h1><p className="opacity-75">Sem resultados agora.</p></div>;
+  }
   return (
-    <section className="container">
+    <div className="p-6">
       <h1 className="text-2xl font-semibold mb-4">Todos os posts</h1>
-
-      {posts.length === 0 && (
-        <div className="text-muted">Nenhum post no momento.</div>
-      )}
-
-      {posts.length > 0 && (
-        <div className="posts-grid">
-          {posts.map((p, i) => {
-            const href = hrefFor(p);
-            return (
-              <a key={i} href={href} className="card card-hover post-card">
-                <div className="post-media" data-fallback={!p.cover ? "1" : undefined}>
-                  {p.cover ? (
-                    <img src={p.cover} className="post-cover" alt="" />
-                  ) : (
-                    <div className="post-cover-fallback" aria-hidden>Vídeo</div>
-                  )}
-                </div>
-                <div className="post-body">
-                  <h3 className="post-title">{p.title ?? "Post"}</h3>
-                  {p.excerpt ? <p className="post-excerpt">{p.excerpt}</p> : null}
-                </div>
-              </a>
-            );
-          })}
-        </div>
-      )}
-    </section>
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        {posts.map(p => (
+          <Link key={p.id} href={`/posts/${encodeURIComponent(p.id)}`} className="block rounded-xl border border-white/10 p-4 hover:bg-white/5">
+            <div className="space-y-2">
+              {p.image ? <img src={p.image} alt={p.title} className="rounded-lg w-full" /> : null}
+              <div className="text-lg font-medium">{p.title}</div>
+              {p.excerpt ? <p className="text-sm opacity-75">{p.excerpt}</p> : null}
+            </div>
+          </Link>
+        ))}
+      </div>
+    </div>
   );
 }
