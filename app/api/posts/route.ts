@@ -1,71 +1,105 @@
-import { NextResponse } from "next/server";
+import { NextRequest } from "next/server";
+import fs from "node:fs";
+import path from "node:path";
 
 export const dynamic = "force-dynamic";
 
-type Any = any;
+type InstaItem = {
+  id?: string | number;
+  caption?: string;
+  image?: string;
+  media_url?: string;
+  thumbnail_url?: string;
+  code?: string | number;
+  pk?: string | number;
+};
 
-function pickId(p: Any): string | undefined {
-  if (!p) return undefined;
-  const tryKeys = [ "id", "media_id", "pk", "code", "postId" ];
-  for (const k of tryKeys) {
-    const v = p[k];
-    if (v !== undefined && String(v).length > 0) return String(v);
-  }
-  const perma = String(p.permalink ?? p.url ?? "");
-  const m = perma.match(/(\d{8,})/);
-  if (m) return m[1];
-  return undefined;
+type Post = {
+  id: string;
+  slug: string;
+  title: string;
+  excerpt?: string;
+  image?: string;
+};
+
+function toSlug(s: string){
+  return s
+    .normalize("NFKD").replace(/[\u0300-\u036f]/g,"")
+    .toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/(^-|-$)/g,"")
+    .slice(0,80) || "post";
 }
 
-function norm(p: Any){
-  const id = pickId(p);
-  const title = String(p?.title ?? p?.caption ?? p?.text ?? "").trim();
-  const excerpt = String(p?.excerpt ?? p?.caption ?? "").trim();
-  const cover =
-    p?.thumbnail_url ?? p?.media_url ?? p?.image ??
-    (Array.isArray(p?.images) ? p.images[0] : undefined) ??
-    (typeof p?.thumbnail === "string" ? p.thumbnail : undefined);
-  const url = p?.url ?? p?.permalink ?? undefined;
-  const media_type = p?.media_type ?? p?.type ?? undefined;
-  const slug = p?.slug ?? (id ? String(id) : undefined);
-  return { id, slug, title, excerpt, cover, url, permalink: p?.permalink, media_type };
+function mapItemsToPosts(items: InstaItem[]): Post[] {
+  return (items || []).map((it) => {
+    const id = String(it.id ?? it.code ?? it.pk ?? "");
+    const caption = it.caption ?? "";
+    const firstLine = caption.split("\n")[0]?.trim() || "Post";
+    const title = firstLine.slice(0, 100);
+    const excerpt = caption.slice(0, 200);
+    const image = (it as any).image ?? (it as any).thumbnail_url ?? (it as any).media_url;
+    return {
+      id,
+      slug: toSlug(title || "post"),
+      title,
+      excerpt,
+      image,
+    };
+  }).filter(p => p.id);
 }
 
-function base(req: Request){
-  const host = process.env.VERCEL_URL || req.headers.get("host") || "localhost:3000";
-  const proto = host.includes("localhost") ? "http" : "https";
-  return `${proto}://${host}`;
+function readFallback(): { posts: Post[] } {
+  try {
+    const p = path.join(process.cwd(), "public", "data", "posts.json");
+    const raw = fs.readFileSync(p, "utf8");
+    const j = JSON.parse(raw);
+    const posts = Array.isArray(j?.posts) ? j.posts as Post[] : Array.isArray(j) ? j as Post[] : [];
+    return { posts };
+  } catch { return { posts: [] }; }
+}
+
+function json(data: any, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
+  });
 }
 
 export async function GET(req: Request) {
-  try{
-    const u = new URL(req.url);
-    const id = u.searchParams.get("id");
-    const limit = u.searchParams.get("limit") || "12";
+  const url = new URL(req.url);
+  const id = url.searchParams.get("id") ?? undefined;
+  const limit = url.searchParams.get("limit") ?? undefined;
 
-    const ig = new URL(base(req));
-    ig.pathname = "/api/instagram";
-    if (id) ig.searchParams.set("id", id);
-    else ig.searchParams.set("limit", limit);
+  // monta URL absoluta para a própria API /api/instagram
+  const up = new URL("/api/instagram", url);
+  if (limit) up.searchParams.set("limit", limit);
+  if (id)    up.searchParams.set("id", id);
 
-    const r = await fetch(ig.toString(), { cache: "no-store" });
-    if (!r.ok) return NextResponse.json({ posts: [], error: `upstream ${r.status}` }, { status: 200 });
+  let posts: Post[] = [];
+  try {
+    const r = await fetch(up.toString(), { cache: "no-store" });
+    const body = await r.json();
 
-    if (id) {
-      const raw = await r.json();
-      const arr = Array.isArray(raw) ? raw : (raw ? [raw] : []);
-      const item = arr.length ? norm(arr[0]) : null;
-      return NextResponse.json({ post: item }, { status: 200 });
+    if (Array.isArray(body?.items)) {
+      posts = mapItemsToPosts(body.items as InstaItem[]);
+    } else if (Array.isArray(body?.posts)) {
+      posts = body.posts as Post[];
+    } else if (body?.post && !Array.isArray(body?.items)) {
+      // caso detalhe direto
+      const one = body.post as Post;
+      return json({ post: one ?? null });
     }
-
-    const data: Any = await r.json();
-    const list: Any[] = Array.isArray(data?.data) ? data.data
-                    : Array.isArray(data?.posts) ? data.posts
-                    : Array.isArray(data) ? data
-                    : [];
-    const posts = list.map(norm).filter(p => p?.id);
-    return NextResponse.json({ posts }, { status: 200 });
-  }catch(e){
-    return NextResponse.json({ posts: [], error: "exception" }, { status: 200 });
+  } catch (e) {
+    // segue para fallback
   }
+
+  if (!posts?.length) {
+    posts = readFallback().posts;
+  }
+
+  if (id) {
+    const one = posts.find(p => String(p.id) === id || p.slug === id) ?? null;
+    return json({ post: one });
+  }
+
+  return json({ posts });
 }
