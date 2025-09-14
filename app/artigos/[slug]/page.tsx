@@ -1,69 +1,45 @@
 import { notFound } from "next/navigation";
-import fs from "node:fs";
-import path from "node:path";
+import data from "@/public/data/articles.json";
 
-type Artigo = {
-  slug: string;
+type Article = {
+  id?: string;
   title: string;
-  excerpt?: string;
-  content?: string;
-  cover?: string;
+  slug?: string;
+  path?: string;
+  file?: string;
 };
 
-function slugify(s: string) {
-  return String(s)
-    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/(^-|-$)/g, "");
+function norm(s: string){ return decodeURIComponent(s || "").trim(); }
+
+function findArticle(slug: string): Article | null {
+  const items: Article[] = Array.isArray((data as any)) ? (data as any) : (Array.isArray((data as any)?.items) ? (data as any).items : []);
+  const needle = norm(slug);
+  if (!needle) return null;
+  const hit = items.find(a => {
+    const keys = [a.slug, a.path, a.id, a.title, a.file].filter(Boolean).map(v => norm(String(v!)));
+    return keys.includes(needle);
+  });
+  return hit || null;
 }
 
-function loadAll(): Artigo[] {
-  try {
-    const p = path.join(process.cwd(), "public", "data", "articles.json");
-    const raw = fs.readFileSync(p, "utf8");
-    const arr = JSON.parse(raw);
-    return (Array.isArray(arr) ? arr : []).map((a: any) => ({
-      ...a,
-      slug: a?.slug ?? slugify(a?.title ?? ""),
-    }));
-  } catch {
-    return [];
-  }
-}
-
-export async function generateStaticParams() {
-  return loadAll().map(a => ({ slug: a.slug }));
-}
-
-export async function generateMetadata({ params }: { params: { slug: string } }) {
-  const list = loadAll();
-  const s = decodeURIComponent(params.slug || "");
-  const art = list.find(a => a.slug === s);
-  if (!art) return {};
-  return {
-    title: art.title,
-    description: art.excerpt ?? "",
-    openGraph: {
-      title: art.title,
-      description: art.excerpt ?? "",
-      images: art.cover ? [art.cover] : [],
-    },
-  };
-}
-
-export default function Page({ params }: { params: { slug: string } }) {
-  const s = decodeURIComponent(params.slug || "");
-  const list = loadAll();
-  const art = list.find(a => a.slug === s);
+export default function ArtigoDetail({ params }: { params: { slug: string } }){
+  const art = findArticle(params.slug);
   if (!art) return notFound();
 
+  const file = art.file || art.path || "";
+  const title = art.title || "Artigo";
+
   return (
-    <main className="container prose-invert">
-      <h1 className="text-3xl font-semibold mb-4">{art.title}</h1>
-      {art.excerpt && <p className="text-muted-foreground mb-6">{art.excerpt}</p>}
-      {art.cover && <img src={art.cover} alt="" className="rounded-xl mb-6" />}
-      {art.content ? <article dangerouslySetInnerHTML={{ __html: art.content }} /> : null}
+    <main className="container mx-auto px-4 py-8">
+      <h1 className="text-2xl font-bold mb-4">{title}</h1>
+      {file ? (
+        <iframe
+          src={`/pdfjs/web/viewer.html?file=${encodeURIComponent(`/` + file.replace(/^\/+/, ""))}`}
+          className="w-full h-[80vh] rounded-xl border border-white/10"
+        />
+      ) : (
+        <p className="opacity-80">Arquivo não disponível.</p>
+      )}
     </main>
   );
 }
