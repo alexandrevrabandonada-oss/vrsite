@@ -1,21 +1,26 @@
 export const dynamic = "force-dynamic";
 import * as React from "react";
+import { headers } from "next/headers";
 
-async function getPosts(limit = 24) {
-  const base = process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000";
+async function getBase() {
+  const h = headers();
+  const host = h.get("host") || "localhost:3000";
+  const proto = host.includes("localhost") ? "http" : "https";
+  return `${proto}://${host}`;
+}
+
+async function fetchPosts(limit = 24) {
+  const base = await getBase();
   try {
     const r = await fetch(`${base}/api/posts?limit=${limit}`, { cache: "no-store" });
     if (!r.ok) return [];
     const j = await r.json();
-    const arr = Array.isArray(j?.posts) ? j.posts : Array.isArray(j?.items) ? j.items : [];
-    return arr;
-  } catch {
-    return [];
-  }
+    return Array.isArray(j?.posts) ? j.posts : Array.isArray(j?.items) ? j.items : [];
+  } catch { return []; }
 }
 
 export default async function PostsPage() {
-  const posts = await getPosts();
+  const posts = await fetchPosts();
   return (
     <main className="container mx-auto px-4 py-8">
       <h1 className="text-2xl font-semibold mb-4">Todos os posts</h1>
