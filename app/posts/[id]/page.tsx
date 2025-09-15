@@ -1,48 +1,53 @@
-export const dynamic = "force-dynamic";
 import Link from "next/link";
+import { headers } from "next/headers";
 
-type PostDetail = {
+type Post = {
   id: string;
   title: string;
-  excerpt?: string;
-  image?: string | null;
-  post?: any; // objeto bruto do Instagram
+  excerpt: string;
+  image?: string;
+  video?: string;
+  type?: "video" | "image";
 };
 
-async function getPost(id: string): Promise<PostDetail | null> {
-  const base = process.env.VERCEL_URL ? "https://" + process.env.VERCEL_URL : "http://localhost:3000";
-  const r = await fetch(`${base}/api/posts?id=${encodeURIComponent(id)}`, { cache: "no-store", headers: { accept: "application/json" } });
+function getOriginFromHeaders(): string {
+  const h = headers();
+  const host = h.get("x-forwarded-host") || h.get("host") || "localhost:3000";
+  const proto = h.get("x-forwarded-proto") || (host.includes("localhost") ? "http" : "https");
+  return `${proto}://${host}`;
+}
+
+async function getPost(id: string): Promise<Post | null> {
+  const origin = getOriginFromHeaders();
+  const r = await fetch(`${origin}/api/posts?id=${encodeURIComponent(id)}`, { cache: "no-store" });
   if (!r.ok) return null;
   const d = await r.json();
   return d?.post ?? null;
 }
 
-export default async function PostDetailPage({ params }: { params: { id: string } }) {
+export default async function PostDetail({ params }: { params: { id: string } }) {
   const post = await getPost(params.id);
+
   if (!post) {
     return (
-      <main className="container mx-auto px-4 py-10">
-        <p className="text-lg font-semibold mb-4">Post não encontrado.</p>
-        <Link href="/posts" className="underline">↩ Voltar</Link>
+      <main className="container mx-auto px-4 py-8">
+        <h1 className="text-2xl font-bold mb-4">Post não encontrado.</h1>
+        <Link href="/posts" className="underline opacity-90">← Ver todos</Link>
       </main>
     );
   }
 
   return (
     <main className="container mx-auto px-4 py-8">
-      <div className="mb-6">
-        <Link href="/posts" className="underline">← Ver todos</Link>
-      </div>
-      <h1 className="text-2xl font-bold mb-4">{post.title || "post"}</h1>
-      {post.image && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={post.image} alt={post.title} className="mb-6 w-full max-w-3xl rounded-xl object-cover" />
-      )}
-      {post.excerpt && <p className="opacity-90 text-lg mb-6">{post.excerpt}</p>}
-      {/* Fallback simples com JSON bruto, útil pra debug */}
-      <pre className="text-xs opacity-70 overflow-auto border border-white/10 rounded-lg p-4 max-w-3xl">
-        {JSON.stringify(post.post ?? post, null, 2)}
-      </pre>
+      <Link href="/posts" className="underline opacity-90">← Ver todos</Link>
+      <h1 className="text-2xl font-bold mt-4 mb-2">{post.title || "post"}</h1>
+      <p className="opacity-80 mb-6 whitespace-pre-wrap">{post.excerpt}</p>
+
+      {post.type === "video" && post.video ? (
+        <video src={post.video} controls className="w-full rounded-xl" />
+      ) : post.image ? (
+        <img src={post.image} alt={post.title} className="w-full rounded-xl" />
+      ) : null}
     </main>
   );
 }

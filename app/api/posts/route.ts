@@ -1,63 +1,72 @@
 import { NextResponse } from "next/server";
-export const dynamic = "force-dynamic";
 
-const noStore = { "cache-control": "no-store" };
-const ok = (b: any) => NextResponse.json(b, { status: 200, headers: noStore });
+/** Normaliza item do Instagram para o formato do site */
+function mapItem(it: any) {
+  const caption: string = it?.caption ?? "";
+  const title =
+    caption.split(/\r?\n/)[0]?.trim() ||
+    (caption.slice(0, 80).trim() || "post");
+  const thumb =
+    it?.thumbnail_url || it?.media_url || it?.image || it?.thumbnail || "";
+  const isVideo =
+    (it?.media_type ?? it?.type ?? "").toString().toUpperCase() === "VIDEO";
 
-// Normalização para o shape que a UI espera
-function pickImage(x: any) {
-  return x?.media_url || x?.thumbnail_url || x?.image || x?.mediaUrl || null;
-}
-function toCard(x: any) {
-  const cap = (x?.caption ?? "").toString();
   return {
-    id: x?.id ?? x?.slug ?? null,
-    title: cap ? cap.slice(0, 80) : (x?.title ?? "post"),
-    excerpt: cap ? cap.slice(0, 160) : (x?.excerpt ?? ""),
-    image: pickImage(x),
-    raw: x,
+    id: String(it?.id ?? it?.pk ?? ""),
+    slug: String(it?.id ?? ""),
+    title,
+    excerpt: caption,
+    image: thumb,
+    video: isVideo ? (it?.media_url ?? it?.video_url ?? "") : "",
+    type: isVideo ? "video" : "image",
+    raw: it,
   };
 }
-function toDetail(x: any) {
-  const cap = (x?.caption ?? "").toString();
-  return {
-    id: x?.id ?? x?.slug ?? null,
-    title: cap ? cap.slice(0, 80) : (x?.title ?? "post"),
-    excerpt: cap ? cap.slice(0, 160) : (x?.excerpt ?? ""),
-    image: pickImage(x),
-    post: x,
-  };
+
+// Monta a origem absoluta mesmo em serverless
+function getOrigin(req: Request) {
+  const host = req.headers.get("x-forwarded-host") || req.headers.get("host") || "localhost:3000";
+  const proto = req.headers.get("x-forwarded-proto") || (host.includes("localhost") ? "http" : "https");
+  return `${proto}://${host}`;
 }
 
 export async function GET(req: Request) {
-  const u = new URL(req.url);
-  const id = u.searchParams.get("id");
-  const limit = u.searchParams.get("limit") ?? "12";
-  const upstream = `${u.origin}/api/instagram`;
-  const url = id ? `${upstream}?id=${encodeURIComponent(id)}`
-                 : `${upstream}?limit=${encodeURIComponent(limit)}`;
-
   try {
-    const r = await fetch(url, { cache: "no-store", headers: { accept: "application/json" } });
-    if (!r.ok) return ok({ posts: [], error: `upstream ${r.status}` });
-
-    const data = await r.json();
+    const { searchParams } = new URL(req.url);
+    const id = searchParams.get("id") || searchParams.get("slug") || "";
+    const limit = searchParams.get("limit") || "24";
+    const origin = getOrigin(req);
 
     if (id) {
-      // /api/instagram?id=... → objeto único
-      const obj = Array.isArray(data) ? data[0] : data;
-      if (!obj) return ok({ post: null, error: "not-found" });
-      return ok({ post: toDetail(obj) });
+      // Detalhe: busca direta por ID
+      const rOne = await fetch(`${origin}/api/instagram?id=${encodeURIComponent(id)}`, { cache: "no-store" });
+      if (!rOne.ok) return NextResponse.json({ post: null, error: `upstream ${rOne.status}` }, { status: 200 });
+
+      const oneData = await rOne.json();
+      const rawOne = Array.isArray(oneData?.items) ? oneData.items[0] : (oneData?.item ?? oneData);
+      const mapped = rawOne ? mapItem(rawOne) : null;
+      return NextResponse.json({ post: mapped }, { status: 200 });
     }
 
-    // /api/instagram?limit=... → items[] ou posts[]
-    const arr = Array.isArray((data as any)?.items) ? (data as any).items
-               : Array.isArray((data as any)?.posts) ? (data as any).posts
-               : Array.isArray(data) ? data
-               : [];
-    const cards = arr.map(toCard);
-    return ok({ posts: cards });
+    // Lista
+    const r = await fetch(`${origin}/api/instagram?limit=${encodeURIComponent(limit)}`, { cache: "no-store" });
+    if (!r.ok) return NextResponse.json({ posts: [], error: `upstream ${r.status}` }, { status: 200 });
+
+    const data = await r.json();
+    const arr: any[] = Array.isArray(data?.items)
+      ? data.items
+      : Array.isArray(data?.posts)
+      ? data.posts
+      : Array.isArray(data)
+      ? data
+      : [];
+    const mapped = arr.map(mapItem).filter((p: any) => p.id);
+
+    return NextResponse.json({ posts: mapped }, { status: 200 });
   } catch (e: any) {
-    return ok({ posts: [], error: String(e?.message || e) });
+    return NextResponse.json(
+      { posts: [], error: String(e?.message || e) },
+      { status: 200 }
+    );
   }
 }

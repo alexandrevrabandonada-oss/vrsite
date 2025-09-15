@@ -1,2 +1,37 @@
+# Pastas de backup/alternativas que causam rotas duplicadas
 __archive/
+archive/
+backup*/
+backup-*/
+**/backup*/
+**/backup-*/
+__backup*/
+__backup-*/
+__backup_vercel_config/
+__ignored_routes/
 
+# Árvores paralelas do App
+payload/**
+**/src/app/api/**
+# Debug/health fora do deploy
+**/debug/**
+**/health/**
+# Artefatos
+.next/
+out/
+dist/
+node_modules/
+.vercel/output
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+# --- auto: proteger vercel ---
+payload/**/debug/
+payload/**/health/
+backups/
+src/**/api/instagram/**
+src/**/api/artigos/**
+__backup_dups_instagram*/

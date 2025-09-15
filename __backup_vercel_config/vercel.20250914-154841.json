@@ -1,0 +1,7 @@
+{
+  "build": {
+    "env": {
+      "VERCEL_DISABLE_FUNCTION_DEDUPLICATION": "1"
+    }
+  }
+}

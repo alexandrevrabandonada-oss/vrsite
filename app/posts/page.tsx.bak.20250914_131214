@@ -1,0 +1,35 @@
+﻿export const dynamic = 'force-dynamic';
+export const revalidate = 0;
+import PostCard, { type Post } from "@/components/PostCard";
+
+async function getPosts(): Promise<Post[]> {
+  const base =
+    process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000";
+  const res = await fetch(`${base}/api/posts?limit=24`, { cache: "no-store" });
+  if (!res.ok) return [];
+  const data = await res.json();
+  const arr = Array.isArray(data?.posts) ? data.posts : data?.items || [];
+  return arr as Post[];
+}
+
+export default async function PostsPage() {
+  const posts = await getPosts();
+
+  return (
+    <main className="container mx-auto max-w-6xl px-4 py-8">
+      <h1 className="mb-6 text-3xl font-semibold text-white">Todos os posts</h1>
+
+      {posts.length === 0 ? (
+        <div className="rounded-xl bg-white/5 p-6 text-white/60 ring-1 ring-white/10">
+          Sem resultados agora.
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {posts.map((p) => (
+            <PostCard key={p.id} post={p} />
+          ))}
+        </div>
+      )}
+    </main>
+  );
+}

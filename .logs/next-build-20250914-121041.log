@@ -1,0 +1,64 @@
+
+> vr-site-starter@1.0.0 prebuild
+> node scripts/generate-articles-from-pdfs.mjs || node --experimental-modules scripts/generate-articles-from-pdfs.mjs
+
+[PDF-AUTO] Gerado C:\Users\Alexandre\Downloads\vr-site-starter\public\data\articles.json com 24 itens.
+
+> vr-site-starter@1.0.0 build
+> next build
+
+  Ôû▓ Next.js 14.2.32
+  - Environments: .env.local
+
+   Creating an optimized production build ...
+ Ô£ô Compiled successfully
+   Skipping validation of types
+   Skipping linting
+   Collecting page data ...
+   Generating static pages (0/23) ...
+   Generating static pages (5/23) 
+   Generating static pages (11/23) 
+   Generating static pages (17/23) 
+ Ô£ô Generating static pages (23/23)
+   Finalizing page optimization ...
+   Collecting build traces ...
+
+Route (app)                              Size     First Load JS
+Ôöî ãÆ /                                    1.77 kB         103 kB
+Ôö£ Ôùï /_not-found                          873 B            88 kB
+Ôö£ Ôùï /admin/upload                        1.73 kB        88.9 kB
+Ôö£ ãÆ /api/articles/delete                 0 B                0 B
+Ôö£ ãÆ /api/articles/rename                 0 B                0 B
+Ôö£ Ôùï /api/artigos                         0 B                0 B
+Ôö£ ãÆ /api/artigos/export                  0 B                0 B
+Ôö£ ãÆ /api/artigos/upload                  0 B                0 B
+Ôö£ ãÆ /api/instagram                       0 B                0 B
+Ôö£ ãÆ /api/lead                            0 B                0 B
+Ôö£ ãÆ /api/posts                           0 B                0 B
+Ôö£ ãÆ /api/publish/[platform]              0 B                0 B
+Ôö£ ãÆ /api/remix                           0 B                0 B
+Ôö£ ãÆ /api/track                           0 B                0 B
+Ôö£ ãÆ /api/upload                          0 B                0 B
+Ôö£ Ôùï /artigos                             161 B          87.3 kB
+Ôö£ ÔùÅ /artigos/[slug]                      161 B          87.3 kB
+Ôö£ Ôùï /denunciar                           1.01 kB        88.1 kB
+Ôö£ Ôùï /meme                                1.22 kB        88.3 kB
+Ôö£ Ôùï /mobilize                            178 B            96 kB
+Ôö£ Ôùï /perfil                              161 B          87.3 kB
+Ôö£ ãÆ /posts                               965 B           102 kB
+Ôö£ ãÆ /posts/[id]                          178 B            96 kB
+Ôö£ ãÆ /reels                               1.66 kB        88.8 kB
+Ôö£ Ôùï /representantes                      1.52 kB        88.6 kB
+Ôö£ Ôùï /robots.txt                          0 B                0 B
+Ôö£ ãÆ /rss                                 0 B                0 B
+Ôöö Ôùï /sitemap.xml                         0 B                0 B
++ First Load JS shared by all            87.1 kB
+  Ôö£ chunks/117-2ff5d5a5f3299f4a.js       31.6 kB
+  Ôö£ chunks/fd9d1056-2101cfcffec2d45c.js  53.6 kB
+  Ôöö other shared chunks (total)          1.89 kB
+
+
+Ôùï  (Static)   prerendered as static content
+ÔùÅ  (SSG)      prerendered as static HTML (uses getStaticProps)
+ãÆ  (Dynamic)  server-rendered on demand
+

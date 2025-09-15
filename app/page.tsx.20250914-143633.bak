@@ -1,0 +1,107 @@
+import Link from "next/link";
+import { headers } from "next/headers";
+
+type Post = {
+  id: string;
+  title: string;
+  excerpt: string;
+  image?: string;
+  video?: string;
+  type?: "video" | "image";
+};
+
+function getOriginFromHeaders(): string {
+  const h = headers();
+  const host = h.get("x-forwarded-host") || h.get("host") || "localhost:3000";
+  const proto = h.get("x-forwarded-proto") || (host.includes("localhost") ? "http" : "https");
+  return ${proto}://System.Management.Automation.Internal.Host.InternalHost;
+}
+
+async function getRecent(): Promise<Post[]> {
+  const origin = getOriginFromHeaders();
+  const r = await fetch(${origin}/api/posts?limit=, { cache: "no-store" });
+  if (!r.ok) return [];
+  const d = await r.json();
+  return Array.isArray(d?.posts) ? d.posts : [];
+}
+
+export default async function HomePage() {
+  const posts = await getRecent();
+
+  return (
+    <main className="container mx-auto px-4 py-8">
+      {/* HERO mínimo (preserva identidade visual sem depender de componentes externos) */}
+      <header className="mb-8">
+        <h1 className="text-xl font-semibold tracking-wide">
+          <span className="opacity-80">VR ABANDONADA</span>
+        </h1>
+        <h2 className="text-3xl sm:text-4xl font-extrabold mt-1">
+          VOLTA REDONDA <span className="text-orange-400">ABANDONADA</span>
+        </h2>
+
+        {/* atalhos que já existiam conceitualmente */}
+        <div className="mt-4 flex gap-3">
+          <Link href="/posts" className="px-3 py-1 rounded-full bg-white/[0.06] hover:bg-white/[0.1] border border-white/10 text-sm">
+            Ver todos os posts
+          </Link>
+          <Link href="/reels" className="px-3 py-1 rounded-full bg-white/[0.06] hover:bg-white/[0.1] border border-white/10 text-sm">
+            Reels
+          </Link>
+        </div>
+      </header>
+
+      <section aria-labelledby="recent-posts">
+        <h3 id="recent-posts" className="text-2xl font-bold mb-6">Posts recentes</h3>
+
+        {posts.length === 0 ? (
+          <p className="opacity-80">Sem resultados agora.</p>
+        ) : (
+          <div className="grid gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
+            {posts.map((p) => (
+              <Link
+                key={p.id}
+                href={/posts/}
+                className="group block overflow-hidden rounded-2xl border border-white/10 bg-white/[0.02] hover:bg-white/[0.04] transition"
+              >
+                {/* PREVIEW DA MÍDIA */}
+                <div className="relative aspect-video bg-black/20">
+                  {p.type === "video" && p.video ? (
+                    <video
+                      src={p.video}
+                      preload="metadata"
+                      muted
+                      playsInline
+                      className="w-full h-full object-cover pointer-events-none"
+                      poster={p.image || undefined}
+                    />
+                  ) : p.image ? (
+                    <img
+                      src={p.image}
+                      alt={p.title || "post"}
+                      loading="lazy"
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <div className="w-full h-full grid place-items-center text-xs opacity-60">
+                      Sem mídia
+                    </div>
+                  )}
+
+                  <span className="absolute left-2 top-2 text-[11px] font-medium px-2 py-0.5 rounded bg-black/60 backdrop-blur group-hover:bg-black/70">
+                    {p.type === "video" ? "Vídeo" : "Imagem"}
+                  </span>
+                </div>
+
+                {/* TEXTO */}
+                <div className="p-4">
+                  <h4 className="font-semibold leading-tight line-clamp-2">{p.title || "post"}</h4>
+                  <p className="text-sm opacity-80 mt-2 line-clamp-3">{p.excerpt}</p>
+                </div>
+              </Link>
+            ))}
+          </div>
+        )}
+      </section>
+    </main>
+  );
+}

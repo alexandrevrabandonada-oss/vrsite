@@ -1,0 +1,34 @@
+[
+  {
+    "name": "Volta Redonda",
+    "slug": "volta-redonda"
+  },
+  {
+    "name": "Barra Mansa",
+    "slug": "barra-mansa"
+  },
+  {
+    "name": "Resende",
+    "slug": "resende"
+  },
+  {
+    "name": "Porto Real",
+    "slug": "porto-real"
+  },
+  {
+    "name": "Quatis",
+    "slug": "quatis"
+  },
+  {
+    "name": "Piraí",
+    "slug": "piraí"
+  },
+  {
+    "name": "Rio Claro",
+    "slug": "rio-claro"
+  },
+  {
+    "name": "Itatiaia",
+    "slug": "itatiaia"
+  }
+]
